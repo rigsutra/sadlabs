@@ -1,85 +1,113 @@
-# SadLab: local break-and-fix servers for Linux & DevOps practice
+# SadLabs: free, offline Linux & DevOps troubleshooting labs
 
-This lab is modelled on [SadServers](https://sadservers.com). Each scenario boots
-a fresh Debian 12 server in Docker and deliberately breaks something. You get a
-shell, a task, and an automatic checker. Everything runs locally and offline, so
-you can reset as often as you like.
+**Practice fixing broken Linux servers on your own machine.** SadLabs boots a real
+(Docker-based) Debian server, breaks something on purpose, and gives you a shell,
+a task and an automatic checker. It has 51 scenarios covering Bash, processes,
+disks, permissions, systemd, cron, networking, nginx, databases, Git, security,
+and multi-fault production incidents.
 
-The server runs **systemd as PID 1**, so services, timers, journald, cron,
-nginx, sshd, redis, iptables and loop-mounted disks behave like a real VM.
+Use it to prepare for **DevOps, SRE, Linux sysadmin and platform engineering
+interviews**, or to build real troubleshooting muscle. It's free, works offline,
+needs no sign-up, and you can reset as many times as you like.
 
-## Requirements
+[![CI](https://github.com/rigsutra/sadlabs/actions/workflows/ci.yml/badge.svg)](https://github.com/rigsutra/sadlabs/actions/workflows/ci.yml)
+![Scenarios](https://img.shields.io/badge/scenarios-51-blue)
+![License: MIT](https://img.shields.io/badge/license-MIT-green)
+![Platform](https://img.shields.io/badge/runs%20on-Docker-2496ED)
 
-- Docker Desktop (or any Docker engine) running
-- About 600 MB for the image. It builds automatically on first start.
+> SadLabs is an independent open-source project inspired by the idea behind
+> [SadServers](https://sadservers.com). It is **not affiliated with or endorsed by
+> SadServers**. The scenarios here are original.
+
+![SadLabs progress dashboard](docs/dashboard.png)
+
+## Why SadLabs?
+
+- **Real server behaviour.** systemd runs as PID 1, so services, timers,
+  journald, cron, nginx, sshd, redis, iptables and real ext4 loop-mounted disks
+  work like on a cloud VM.
+- **Automatic checking.** Every scenario has a checker (`sadcheck`) that tells
+  you when it's really fixed.
+- **Hints, then solutions.** Reveal hints one at a time; every scenario has a
+  written explanation and reference commands.
+- **Progress tracking.** A local web dashboard shows solved scenarios, topics,
+  streaks and hints used.
+- **Easy to extend.** A scenario is one small Bash file. Add your own in minutes.
 
 ## Quick start
 
+Requirements: Docker (Docker Desktop on macOS/Windows, or Docker Engine on Linux)
+and Bash. The ~600 MB image builds automatically on first start.
+
 ```bash
+git clone https://github.com/rigsutra/sadlabs.git
+cd sadlabs
 ./sad list                 # all scenarios, ✔ = solved
-./sad list lb01            # read one task (same as ./sad info lb01)
 ./sad start lb01           # boot a broken server and get a shell
-#   ...inside: cat ~/TASK.md, investigate, fix, then:
-sadcheck                   # run the checker from inside the server
-exit                       # leave; the server keeps running
-./sad hint                 # next hint for the current scenario
-./sad solution             # explanation + reference commands
-./sad reset                # start the same scenario again from scratch
-./sad stop                 # destroy the server
-./sad random               # pick an unsolved scenario
 ```
 
-## Progress dashboard
+Inside the server (your prompt becomes `admin@sadlabs:~$`):
 
 ```bash
-./sad ui          # opens http://127.0.0.1:8765 in your browser (Ctrl+C to stop)
+cat ~/TASK.md              # the task
+# ...investigate and fix...
+sadcheck                   # ✅ SOLVED or ❌ not yet
+exit                       # back to your machine (the server keeps running)
 ```
 
-It shows overall progress, per-topic and per-level bars, a 28-day activity grid,
-streak, hints used, and "solved without help" (★ = no hint or solution viewed
-before solving). Click a scenario to read its task. From there you can start it
-in a new Terminal window, reveal the next hint, or show the solution. It refreshes
-every 5 seconds, so solving with `sadcheck` shows up on its own. The page only
-listens on 127.0.0.1.
+Back on your machine:
 
-Filter the list by topic or level: `./sad list networking`, `./sad list hard`.
+| Command | What it does |
+|---|---|
+| `./sad list [topic\|level\|id]` | List scenarios, filter them, or read one |
+| `./sad start <id>` | Boot a fresh broken server and open a shell |
+| `./sad random` | Start a random unsolved scenario |
+| `./sad shell` | Re-enter the running server |
+| `./sad check` | Run the checker from outside |
+| `./sad hint` | Reveal the next hint |
+| `./sad solution` | Explanation + reference commands |
+| `./sad reset` | Restart the current scenario from scratch |
+| `./sad stop` | Destroy the server |
+| `./sad ui` | Open the progress dashboard at http://127.0.0.1:8765 |
+
+## Scenarios
+
+51 scenarios across 11 topics. The full list with every task is in
+**[SCENARIOS.md](SCENARIOS.md)**.
+
+| Topic | Scenarios | What you practice |
+|---|---|---|
+| Linux & Bash | 10 | awk/sort/uniq pipelines, jq on JSON logs, checksums, CRLF "bad interpreter", quoting bugs, globbing without `ls`, ports from `/proc/net/tcp` |
+| Processes | 5 | spoofed process names, respawning parents, "address already in use", SIGHUP reloads, zombie processes |
+| Storage | 5 | "No space left on device", inode exhaustion, `chattr +i`, broken `/etc/fstab`, files hidden under mount points (df vs du) |
+| Users & permissions | 5 | bulk user creation, setgid + default ACLs, sudoers.d pitfalls, directory execute bits, locked/expired accounts |
+| systemd & cron | 5 | failing units, timers that never fire, cron.d naming/permissions/`%`, drop-in overrides and start limits, journalctl |
+| Networking | 5 | `/etc/hosts` + nsswitch, iptables custom chains, wrong bind address, SSH key auth + StrictModes, finding outbound connections |
+| Web servers | 5 | nginx won't start, 403 Forbidden, 502 Bad Gateway, HTTPS/TLS setup, 413 Request Entity Too Large |
+| Databases | 3 | Redis won't start, SQL aggregation, SQLite "database is locked" |
+| Git | 3 | recover commits with reflog, purge a leaked secret from history, merge conflicts |
+| Security | 3 | rogue SUID binaries, malware persistence (cron, systemd, profile.d, SSH keys), permission audit |
+| Incidents | 2 | multi-fault outages: 502 chain across DNS/config/systemd, 3 AM disk alert with deleted-open files and logrotate |
+
+Levels: 18 easy, 28 medium, 5 hard.
 
 ## How it works
 
-| Piece | What it does |
+| Piece | Role |
 |---|---|
-| `image/Dockerfile` | Debian 12 + systemd + common ops tools. User `admin` with sudo. |
-| `scenarios/<topic>/<id>-<slug>.sh` | One file per scenario: metadata, `setup()`, `check()`, `solve()` |
-| `sad` | Host CLI: boots the container, runs `setup()`, opens your shell, tracks progress |
-| `sadcheck` (inside the server) | Runs the scenario's `check()` as root |
+| [`image/Dockerfile`](image/Dockerfile) | Debian 12 + systemd + ops tools. Learner user `admin` with sudo. |
+| [`scenarios/<topic>/<id>-<slug>.sh`](scenarios) | One file per scenario: metadata, `setup()`, `check()`, `solve()` |
+| [`sad`](sad) | Host CLI: boots the container, runs `setup()`, opens your shell, tracks progress |
+| [`image/sadcheck`](image/sadcheck) | Runs the scenario's `check()` as root from inside the server |
+| [`ui/`](ui) | Local progress dashboard (Python standard library + one HTML file) |
 
-`setup()` runs as root before you log in, and its output is hidden. Answers that
-are values (an IP, a count, a path) go in `/home/admin/mysolution`. Progress is
-stored in `.state/progress`.
+`setup()` runs as root before you log in, and its output is hidden. When the
+answer is a value (an IP, a count, a path), you write it to
+`/home/admin/mysolution`. Progress lives in `.state/`, which git ignores.
 
 Some scenarios take away `sudo` or tools like `ls`, `ss`, `find` on purpose.
-The checker still works. You could peek at `/root/.sad/scenario.sh` with sudo,
-but that spoils the exercise.
 
-## Topics (51 scenarios)
-
-| Topic | IDs | What you practice |
-|---|---|---|
-| linux-bash | lb01–lb10 | awk/sort/uniq pipelines, jq, checksums, CRLF, quoting bugs, globbing without `ls`, `/proc/net/tcp` |
-| processes | pr01–pr05 | spoofed process names, respawning parents, port conflicts, SIGHUP reloads, zombies |
-| storage | st01–st05 | full disks, inode exhaustion, `chattr +i`, fstab, files hidden under mount points |
-| users-permissions | up01–up05 | bulk user creation, setgid + default ACLs, sudoers.d gotchas, path traversal perms, locked/expired accounts |
-| systemd-cron | sd01–sd05 | broken units, timers, cron.d naming/perms/`%`, drop-in overrides + start limits, journalctl |
-| networking | nw01–nw05 | nsswitch + /etc/hosts, iptables custom chains, bind address, SSH StrictModes, tracing outbound connections |
-| web-servers | ws01–ws05 | `nginx -t`, 403 permissions, 502 upstreams, TLS + redirects, `client_max_body_size` |
-| databases | db01–db03 | redis config + data dir ownership, SQL aggregation, SQLite write locks |
-| git | gt01–gt03 | reflog recovery, purging a secret from history, merge conflicts |
-| security | sc01–sc03 | rogue SUID binaries, multi-layer malware persistence, permission audit |
-| incidents | in01–in02 | multi-fault outages: 502 chain, 3 AM disk alert with deleted-open files + logrotate |
-
-## Writing your own scenario
-
-Create `scenarios/<topic>/<id>-<slug>.sh`:
+## Add your own scenario
 
 ```bash
 ID=xx01; TOPIC=my-topic; LEVEL=easy; TYPE=fix; TIME=10
@@ -87,27 +115,47 @@ TITLE="Short title"
 DESC="What the learner sees in ~/TASK.md"
 HINTS=("first hint" "second hint")
 SOLUTION="Explanation shown by ./sad solution"
-setup() { ...break something (runs as root)... ; expect "answer if TYPE=do"; }
+setup() { ...break something (runs as root)... ; expect "answer, if TYPE=do"; }
 check() { need "description" some-command; check_answer; }
 solve() { ...reference fix... }
 ```
 
-Helpers from `image/lib.sh`: `need`, `ok`, `bad`, `expect`, `check_answer`,
-`mkdisk /mount sizeMB` (a real ext4 loop disk), `wait_port`.
+Then `./sad selftest xx01` verifies that the check fails after `setup` and
+passes after `solve`. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-Then verify it. `check` must fail after `setup` and pass after `solve`:
+## Security note
 
-```bash
-./sad selftest xx01      # or ./sad selftest for everything
-```
+The practice container runs with `--privileged` (systemd, loop devices and
+iptables need it). Only run scenarios from this repo or ones you've read. See
+[SECURITY.md](SECURITY.md).
 
-`selftest` replaces any running practice server. Set `SAD_KEEP=1` to keep the
-container afterwards for debugging (`docker exec -it sadlab bash`).
+## FAQ
 
-## Ideas for more topics
+**Is this a free alternative to SadServers?**
+It's a free, offline, self-hosted lab in the same spirit: broken servers you fix
+against a checker. The scenarios are original, and it isn't affiliated with
+SadServers.
 
-These need a heavier image or Docker-in-Docker, so they aren't included yet:
-PostgreSQL/MySQL (replication, `pg_hba.conf`, slow queries), Docker (image
-layers, volumes, networks), Kubernetes with kind/k3s (CrashLoopBackOff,
-probes, RBAC), Terraform state drift, Prometheus/Grafana alerting, CI
-pipelines.
+**Does it work on macOS, Windows and Linux?**
+Yes, anywhere Docker runs Linux containers: Docker Desktop on macOS (Intel and
+Apple silicon) and Windows (use WSL2 for Bash), or Docker Engine on Linux.
+
+**Do I need internet access?**
+Only to build the image the first time. After that, everything runs offline.
+
+**Is it good for DevOps / SRE interview prep?**
+Yes. The scenarios mirror classic interview and on-call problems: full disks,
+broken systemd units, nginx 502s, DNS and firewall issues, permissions, cron,
+and leaked secrets in Git.
+
+**Can I reset a scenario?**
+`./sad reset` rebuilds the server from scratch in a few seconds.
+
+## Roadmap
+
+PostgreSQL/MySQL, Docker-in-Docker, Kubernetes (kind/k3s), Terraform state
+drift, Prometheus alerting, and CI pipeline scenarios. Contributions welcome.
+
+## License
+
+[MIT](LICENSE)

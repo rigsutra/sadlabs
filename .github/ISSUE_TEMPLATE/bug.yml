@@ -1,0 +1,14 @@
+name: Bug report
+description: A scenario or the sad CLI doesn't work as expected
+labels: ["bug"]
+body:
+  - type: input
+    id: scenario
+    attributes: { label: Scenario ID (if any), placeholder: "st04" }
+  - type: textarea
+    id: what
+    attributes: { label: What happened?, description: Include the command you ran and its output. }
+    validations: { required: true }
+  - type: input
+    id: env
+    attributes: { label: Environment, placeholder: "macOS 15 / Docker Desktop 4.x / Apple silicon" }

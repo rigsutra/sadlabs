@@ -1,0 +1,23 @@
+name: Scenario idea
+description: Suggest a new broken-server scenario
+labels: ["scenario-idea"]
+body:
+  - type: input
+    id: title
+    attributes: { label: Short title, placeholder: "nginx returns 504 after a deploy" }
+    validations: { required: true }
+  - type: dropdown
+    id: topic
+    attributes:
+      label: Topic
+      options: [linux-bash, processes, storage, users-permissions, systemd-cron, networking, web-servers, databases, git, security, incidents, new topic]
+  - type: dropdown
+    id: level
+    attributes: { label: Level, options: [easy, medium, hard] }
+  - type: textarea
+    id: problem
+    attributes: { label: What is broken and what should the learner do?, description: Original ideas only, please. }
+    validations: { required: true }
+  - type: textarea
+    id: fix
+    attributes: { label: Expected fix / how to check it }

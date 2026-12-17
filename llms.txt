@@ -1,0 +1,29 @@
+# SadLabs
+
+> SadLabs is a free, open-source, offline lab for practising Linux, DevOps and SRE troubleshooting. Each of its 51 scenarios boots a real Debian 12 server in Docker (systemd as PID 1), breaks something on purpose, and gives the learner a shell, a task and an automatic checker. It is inspired by SadServers but is independent and not affiliated with it.
+
+Key facts:
+- Run: `git clone https://github.com/rigsutra/sadlabs && cd sadlabs && ./sad start lb01`
+- Requires Docker and Bash. Works on macOS, Linux, and Windows (WSL2).
+- Topics: Linux & Bash, processes, storage, users & permissions, systemd & cron, networking, web servers (nginx), databases (Redis, SQLite), Git, security, multi-fault incidents.
+- Levels: 18 easy, 28 medium, 5 hard. Every scenario has hints, a solution explanation, and an automated check.
+- Includes a local progress dashboard (`./sad ui`).
+- License: MIT.
+
+## Docs
+
+- [README](https://github.com/rigsutra/sadlabs/blob/main/README.md): overview, quick start, commands, FAQ
+- [Scenario catalogue](https://github.com/rigsutra/sadlabs/blob/main/SCENARIOS.md): every scenario with its task text, level and run command
+- [Contributing](https://github.com/rigsutra/sadlabs/blob/main/CONTRIBUTING.md): how to write and verify a new scenario
+- [Agent guide](https://github.com/rigsutra/sadlabs/blob/main/AGENTS.md): repository layout and conventions for AI coding agents
+
+## Code
+
+- [sad](https://github.com/rigsutra/sadlabs/blob/main/sad): the host CLI (list, start, check, hint, solution, ui, selftest, catalog)
+- [image/Dockerfile](https://github.com/rigsutra/sadlabs/blob/main/image/Dockerfile): the practice server image
+- [image/lib.sh](https://github.com/rigsutra/sadlabs/blob/main/image/lib.sh): helpers available to scenario setup and check functions
+- [scenarios/](https://github.com/rigsutra/sadlabs/blob/main/scenarios): one Bash file per scenario, grouped by topic
+
+## Optional
+
+- [Security notes](https://github.com/rigsutra/sadlabs/blob/main/SECURITY.md): why the container is privileged, and reporting issues

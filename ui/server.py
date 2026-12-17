@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""SadLab progress dashboard. Run via: ./sad ui [port]  (serves on 127.0.0.1 only)."""
+"""SadLabs progress dashboard. Run via: ./sad ui [port]  (serves on 127.0.0.1 only)."""
 import json, os, re, subprocess, sys, time, webbrowser
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -147,7 +147,7 @@ def main():
     os.makedirs(STATE, exist_ok=True)
     srv = ThreadingHTTPServer(("127.0.0.1", port), H)
     url = f"http://127.0.0.1:{port}/"
-    print(f"SadLab dashboard: {url}   (Ctrl+C to stop)")
+    print(f"SadLabs dashboard: {url}   (Ctrl+C to stop)")
     if not os.environ.get("SAD_NO_BROWSER"):
         webbrowser.open(url)
     try:

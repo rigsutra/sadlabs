@@ -1,4 +1,4 @@
-# SadLab base image: a "real-ish" Debian server with systemd as PID 1.
+# SadLabs base image: a "real-ish" Debian server with systemd as PID 1.
 FROM debian:12
 
 ENV DEBIAN_FRONTEND=noninteractive container=docker

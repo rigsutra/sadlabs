@@ -1,0 +1,28 @@
+name: CI
+on:
+  push: { branches: [main] }
+  pull_request:
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bash syntax
+        run: |
+          bash -n sad image/lib.sh image/sadcheck
+          find scenarios -name '*.sh' -print0 | xargs -0 -n1 bash -n
+      - name: Python syntax
+        run: python3 -m py_compile ui/server.py
+      - name: Scenario metadata is complete
+        run: |
+          for f in scenarios/*/*.sh; do
+            ( source "$f"
+              for v in ID TOPIC LEVEL TYPE TIME TITLE DESC SOLUTION; do [ -n "${!v:-}" ] || { echo "$f: missing $v"; exit 1; }; done
+              [ "${#HINTS[@]}" -gt 0 ] || { echo "$f: no HINTS"; exit 1; }
+              case "$(basename "$f")" in "$ID"-*) ;; *) echo "$f: file name must start with $ID-"; exit 1;; esac
+              for fn in setup check solve; do declare -F $fn >/dev/null || { echo "$f: missing $fn()"; exit 1; }; done )
+          done
+          ids=$(for f in scenarios/*/*.sh; do (source "$f"; echo "$ID"); done | sort)
+          dup=$(echo "$ids" | uniq -d); [ -z "$dup" ] || { echo "duplicate IDs: $dup"; exit 1; }
+      - name: SCENARIOS.md is up to date
+        run: ./sad catalog && git diff --exit-code SCENARIOS.md

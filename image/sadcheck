@@ -1,0 +1,12 @@
+#!/bin/bash
+# Run the current scenario's check from inside the server.
+[ "$(id -u)" = 0 ] || exec sudo "$0" "$@"
+set -u
+[ -f /root/.sad/scenario.sh ] || { echo "No scenario loaded."; exit 2; }
+source /usr/local/lib/sadlab.sh
+source /root/.sad/scenario.sh
+FAILED=0
+echo "Checking: $TITLE"
+check
+if [ "$FAILED" = 0 ]; then echo; echo "  ✅ SOLVED"; touch /root/.sad/solved; exit 0
+else echo; echo "  ❌ Not yet. Keep going (hint: run ./sad hint on the host)."; exit 1; fi

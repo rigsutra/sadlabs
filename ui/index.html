@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SadLab · Progress</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --line: #e3e6ea; --text: #1b1f24; --muted: #667085;
+    --accent: #2f6fed; --accent-soft: #e6eefd; --good: #1f9d55; --good-soft: #e3f5ea;
+    --warn: #b7791f; --warn-soft: #fbf1de; --bad: #c53030; --bad-soft: #fbe5e5;
+    --easy: #1f9d55; --medium: #b7791f; --hard: #c53030; --track: #edf0f3;
+    --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1216; --panel: #171b21; --line: #262c35; --text: #e6e9ee; --muted: #8b95a5;
+      --accent: #6c9cff; --accent-soft: #1c2840; --good: #4cc38a; --good-soft: #15291f;
+      --warn: #e0a84a; --warn-soft: #2d2414; --bad: #ef6b6b; --bad-soft: #2f1818;
+      --easy: #4cc38a; --medium: #e0a84a; --hard: #ef6b6b; --track: #222831;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 24px 60px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 22px; }
+  h1 { font-size: 22px; margin: 0; letter-spacing: -.01em; }
+  h1 span { color: var(--muted); font-weight: 400; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 12px; font-weight: 600; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
+  .status { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 999px;
+            background: var(--panel); border: 1px solid var(--line); font-size: 13px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .dot.on { background: var(--good); box-shadow: 0 0 0 3px var(--good-soft); }
+  button { font: inherit; border: 1px solid var(--line); background: var(--panel); color: var(--text);
+           border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.small { padding: 3px 9px; font-size: 12px; }
+
+  .kpis { display: grid; grid-template-columns: 1.3fr repeat(4, 1fr); gap: 14px; margin-bottom: 14px; }
+  .kpi .label { color: var(--muted); font-size: 12px; }
+  .kpi .value { font-size: 28px; font-weight: 650; letter-spacing: -.02em; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .kpi .sub { color: var(--muted); font-size: 12px; }
+  .ring-wrap { display: flex; align-items: center; gap: 16px; }
+  .ring { width: 76px; height: 76px; flex: none; }
+  .ring circle { fill: none; stroke-width: 9; }
+  .ring .bg { stroke: var(--track); }
+  .ring .fg { stroke: var(--accent); stroke-linecap: round; stroke-dasharray: 213.63; stroke-dashoffset: 213.63; transform: rotate(-90deg); transform-origin: 50% 50%; transition: stroke-dashoffset .6s; }
+
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+  .bar-row { display: grid; grid-template-columns: 150px 1fr 54px; align-items: center; gap: 10px; padding: 5px 6px; border-radius: 6px; cursor: pointer; }
+  .bar-row:hover { background: var(--bg); }
+  .bar-row.active { background: var(--accent-soft); }
+  .bar-row .name { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar-row .num { text-align: right; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .track { height: 8px; background: var(--track); border-radius: 99px; overflow: hidden; }
+  .fill { height: 100%; background: var(--accent); border-radius: 99px; transition: width .5s; }
+  .fill.easy { background: var(--easy); } .fill.medium { background: var(--medium); } .fill.hard { background: var(--hard); }
+
+  .heat { display: grid; grid-template-columns: repeat(14, 1fr); gap: 5px; margin-top: 6px; }
+  .heat div { aspect-ratio: 1; border-radius: 4px; background: var(--track); }
+  .heat .l1 { background: color-mix(in srgb, var(--good) 40%, var(--track)); }
+  .heat .l2 { background: color-mix(in srgb, var(--good) 70%, var(--track)); }
+  .heat .l3 { background: var(--good); }
+  .legend { display: flex; justify-content: space-between; color: var(--muted); font-size: 11px; margin-top: 6px; }
+
+  .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+  .toolbar input, .toolbar select { font: inherit; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); }
+  .toolbar input { flex: 1; min-width: 180px; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .seg button { border: 0; border-radius: 0; padding: 6px 11px; }
+  .seg button.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 12px; color: var(--muted); font-weight: 600; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  td { padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  tr.row { cursor: pointer; }
+  tr.row:hover td { background: var(--bg); }
+  tr.row.current td { background: var(--accent-soft); }
+  .id { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+  .pill { display: inline-block; padding: 1px 8px; border-radius: 99px; font-size: 11px; font-weight: 600; }
+  .pill.easy { background: var(--good-soft); color: var(--easy); }
+  .pill.medium { background: var(--warn-soft); color: var(--medium); }
+  .pill.hard { background: var(--bad-soft); color: var(--hard); }
+  .pill.cur { background: var(--accent); color: #fff; }
+  .st { width: 22px; height: 22px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 12px; border: 1.5px solid var(--line); color: transparent; }
+  .st.done { background: var(--good); border-color: var(--good); color: #fff; }
+  .st.tried { border-color: var(--warn); border-style: dashed; }
+  .muted { color: var(--muted); }
+  .detail td { background: var(--bg); padding: 16px 18px; }
+  .detail pre { white-space: pre-wrap; font-family: var(--mono); font-size: 12.5px; margin: 0 0 12px; line-height: 1.55; }
+  .detail .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .detail .out { margin-top: 12px; padding: 10px 12px; border-left: 3px solid var(--warn); background: var(--panel); border-radius: 6px; display: none; }
+  .tags { font-size: 12px; color: var(--muted); }
+  .empty { text-align: center; color: var(--muted); padding: 28px; }
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg);
+           padding: 9px 16px; border-radius: 8px; font-size: 13px; opacity: 0; transition: opacity .25s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+  @media (max-width: 900px) { .kpis { grid-template-columns: 1fr 1fr; } .grid2 { grid-template-columns: 1fr; } .hide-sm { display: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>SadLab <span>· practice progress</span></h1>
+    <div class="status" id="status"><span class="dot"></span><span>Loading…</span></div>
+  </header>
+
+  <section class="kpis">
+    <div class="panel kpi">
+      <div class="ring-wrap">
+        <svg class="ring" viewBox="0 0 80 80"><circle class="bg" cx="40" cy="40" r="34"/><circle class="fg" id="ring" cx="40" cy="40" r="34"/></svg>
+        <div><div class="label">Solved</div><div class="value" id="k-solved">0</div><div class="sub" id="k-pct">0%</div></div>
+      </div>
+    </div>
+    <div class="panel kpi"><div class="label">Solved without help</div><div class="value" id="k-clean">0</div><div class="sub">no hints or solution first</div></div>
+    <div class="panel kpi"><div class="label">Hints used</div><div class="value" id="k-hints">0</div><div class="sub" id="k-sol">0 solutions viewed</div></div>
+    <div class="panel kpi"><div class="label">Day streak</div><div class="value" id="k-streak">0</div><div class="sub" id="k-today">0 solved today</div></div>
+    <div class="panel kpi"><div class="label">Practice time</div><div class="value" id="k-time">0h</div><div class="sub">estimated, from solved scenarios</div></div>
+  </section>
+
+  <section class="grid2">
+    <div class="panel">
+      <h2>By topic</h2>
+      <div id="topics"></div>
+    </div>
+    <div class="panel">
+      <h2>By level</h2>
+      <div id="levels"></div>
+      <h2 style="margin-top:20px">Last 28 days</h2>
+      <div class="heat" id="heat"></div>
+      <div class="legend"><span id="heat-from"></span><span>today</span></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="toolbar">
+      <input id="q" placeholder="Search title, id, or task text…">
+      <div class="seg" id="f-status">
+        <button data-v="all" class="on">All</button><button data-v="todo">To do</button><button data-v="tried">Started</button><button data-v="done">Solved</button>
+      </div>
+      <select id="f-level"><option value="">All levels</option><option>easy</option><option>medium</option><option>hard</option></select>
+      <select id="f-topic"><option value="">All topics</option></select>
+      <button id="random">🎲 Random unsolved</button>
+    </div>
+    <table>
+      <thead><tr><th style="width:36px"></th><th style="width:60px">ID</th><th>Scenario</th><th class="hide-sm">Topic</th><th>Level</th><th class="hide-sm" style="width:60px">Time</th><th class="hide-sm" style="width:80px">Hints</th><th class="hide-sm" style="width:130px">Solved</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+let DATA = null, open = null, filt = { status: "all", level: "", topic: "", q: "" };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const day = ts => { const d = new Date(ts * 1000); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+const fmtDate = ts => ts ? new Date(ts * 1000).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : "";
+
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 2200); }
+
+async function post(path, id) {
+  const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
+  return r.json();
+}
+
+async function load() {
+  try { DATA = await (await fetch("/api/state")).json(); render(); }
+  catch (e) { $("#status").innerHTML = '<span class="dot"></span><span>Dashboard server stopped. Run ./sad ui</span>'; }
+}
+
+function render() {
+  const S = DATA.scenarios, solved = S.filter(s => s.solved), total = S.length;
+  // status
+  const cur = DATA.current ? S.find(s => s.id === DATA.current) : null;
+  $("#status").innerHTML = cur
+    ? `<span class="dot on"></span><span>Server running: <b>${esc(cur.id)}</b> · ${esc(cur.title)}</span><button class="small" id="stop">Stop</button>`
+    : `<span class="dot"></span><span>No server running</span>`;
+  if (cur) $("#stop").onclick = async () => { await post("/api/stop"); toast("Server stopped"); load(); };
+
+  // KPIs
+  const pct = total ? Math.round(solved.length / total * 100) : 0, C = 2 * Math.PI * 34;
+  const ring = $("#ring"); ring.style.strokeDasharray = C; ring.style.strokeDashoffset = C * (1 - pct / 100);
+  $("#k-solved").textContent = `${solved.length}/${total}`; $("#k-pct").textContent = `${pct}% complete`;
+  $("#k-clean").textContent = solved.filter(s => s.clean).length;
+  $("#k-hints").textContent = S.reduce((a, s) => a + s.hints_used, 0);
+  const sv = S.filter(s => s.solution_viewed).length; $("#k-sol").textContent = `${sv} solution${sv === 1 ? "" : "s"} viewed`;
+  const mins = solved.reduce((a, s) => a + s.time, 0); $("#k-time").textContent = mins >= 60 ? (mins / 60).toFixed(1) + "h" : mins + "m";
+
+  // activity & streak
+  const perDay = {}; solved.forEach(s => { if (s.solved_ts) { const d = day(s.solved_ts); perDay[d] = (perDay[d] || 0) + 1; } });
+  const today = new Date(); today.setHours(12);
+  let streak = 0; for (let i = 0; ; i++) { const d = new Date(today); d.setDate(d.getDate() - i); const k = day(d / 1000);
+    if (perDay[k]) streak++; else if (i > 0) break; }
+  $("#k-streak").textContent = streak; $("#k-today").textContent = `${perDay[day(Date.now() / 1000)] || 0} solved today`;
+  let heat = ""; for (let i = 27; i >= 0; i--) { const d = new Date(today); d.setDate(d.getDate() - i); const k = day(d / 1000), n = perDay[k] || 0;
+    heat += `<div class="${n >= 3 ? "l3" : n === 2 ? "l2" : n === 1 ? "l1" : ""}" title="${k}: ${n} solved"></div>`;
+    if (i === 27) $("#heat-from").textContent = d.toLocaleDateString(undefined, { month: "short", day: "numeric" }); }
+  $("#heat").innerHTML = heat;
+
+  // topics & levels
+  const topics = [...new Set(S.map(s => s.topic))];
+  $("#topics").innerHTML = topics.map(t => { const a = S.filter(s => s.topic === t), d = a.filter(s => s.solved).length;
+    return `<div class="bar-row ${filt.topic === t ? "active" : ""}" data-topic="${esc(t)}"><span class="name">${esc(t)}</span><div class="track"><div class="fill" style="width:${d / a.length * 100}%"></div></div><span class="num">${d}/${a.length}</span></div>`; }).join("");
+  document.querySelectorAll("[data-topic]").forEach(el => el.onclick = () => { filt.topic = filt.topic === el.dataset.topic ? "" : el.dataset.topic; $("#f-topic").value = filt.topic; render(); });
+  $("#levels").innerHTML = ["easy", "medium", "hard"].map(l => { const a = S.filter(s => s.level === l), d = a.filter(s => s.solved).length;
+    return `<div class="bar-row ${filt.level === l ? "active" : ""}" data-level="${l}"><span class="name">${l}</span><div class="track"><div class="fill ${l}" style="width:${a.length ? d / a.length * 100 : 0}%"></div></div><span class="num">${d}/${a.length}</span></div>`; }).join("");
+  document.querySelectorAll("[data-level]").forEach(el => el.onclick = () => { filt.level = filt.level === el.dataset.level ? "" : el.dataset.level; $("#f-level").value = filt.level; render(); });
+  const sel = $("#f-topic"); if (sel.options.length === 1) topics.forEach(t => sel.add(new Option(t, t)));
+
+  // table
+  const q = filt.q.toLowerCase();
+  const rows = S.filter(s => (!filt.level || s.level === filt.level) && (!filt.topic || s.topic === filt.topic)
+    && (filt.status === "all" || (filt.status === "done" && s.solved) || (filt.status === "todo" && !s.solved && !s.attempts) || (filt.status === "tried" && !s.solved && s.attempts))
+    && (!q || (s.id + " " + s.title + " " + s.desc + " " + s.topic).toLowerCase().includes(q)));
+  $("#rows").innerHTML = rows.length ? rows.map(s => {
+    const st = s.solved ? '<span class="st done" title="Solved">✓</span>' : s.attempts ? '<span class="st tried" title="Started"></span>' : '<span class="st"></span>';
+    const isCur = s.id === DATA.current;
+    let html = `<tr class="row ${isCur ? "current" : ""}" data-id="${s.id}"><td>${st}</td><td class="id">${s.id}</td>
+      <td>${esc(s.title)} ${isCur ? '<span class="pill cur">running</span>' : ""}</td><td class="hide-sm muted">${esc(s.topic)}</td>
+      <td><span class="pill ${s.level}">${s.level}</span></td><td class="hide-sm muted">${s.time}m</td>
+      <td class="hide-sm muted">${s.hints_used ? s.hints_used + "/" + s.hints : "–"}${s.solution_viewed ? " · sol" : ""}</td>
+      <td class="hide-sm muted">${s.solved ? fmtDate(s.solved_ts) + (s.clean ? " ★" : "") : s.attempts ? s.attempts + " attempt" + (s.attempts > 1 ? "s" : "") : ""}</td></tr>`;
+    if (open === s.id) html += `<tr class="detail"><td colspan="8">
+      <pre>${esc(s.desc)}</pre>
+      <div class="tags">Type: ${s.type} · ${s.hints} hint${s.hints === 1 ? "" : "s"} available${s.attempts ? ` · started ${s.attempts}×` : ""}</div><br>
+      <div class="actions">
+        <button class="primary" data-act="start">▶ Start in Terminal</button>
+        <button data-act="copy">Copy command</button>
+        <button data-act="hint">💡 Next hint</button>
+        <button data-act="solution">Show solution</button>
+      </div>
+      <div class="out" id="out"><pre></pre></div></td></tr>`;
+    return html; }).join("") : `<tr><td colspan="8" class="empty">No scenarios match these filters.</td></tr>`;
+  document.querySelectorAll("tr.row").forEach(tr => tr.onclick = () => { open = open === tr.dataset.id ? null : tr.dataset.id; render(); });
+  document.querySelectorAll("[data-act]").forEach(b => b.onclick = e => { e.stopPropagation(); act(b.dataset.act, open); });
+}
+
+async function act(a, id) {
+  const out = $("#out"), show = txt => { out.style.display = "block"; out.querySelector("pre").textContent = txt; };
+  if (a === "start") { const r = await post("/api/start", id); toast(r.output || r.error); setTimeout(load, 4000); }
+  if (a === "copy") { await navigator.clipboard.writeText(`./sad start ${id}`); toast("Copied: ./sad start " + id); }
+  if (a === "hint") { const r = await post("/api/hint", id); show(r.output); load_soft(); }
+  if (a === "solution") { if (!confirm("Show the full solution? It counts against a clean solve.")) return; const r = await post("/api/solution", id); show(r.output); load_soft(); }
+}
+// refresh numbers without closing the open hint output
+async function load_soft() { DATA = await (await fetch("/api/state")).json(); const keep = $("#out") && $("#out").innerHTML, vis = $("#out") && $("#out").style.display;
+  render(); if (keep && $("#out")) { $("#out").innerHTML = keep; $("#out").style.display = vis; } }
+
+$("#q").oninput = e => { filt.q = e.target.value; render(); };
+$("#f-level").onchange = e => { filt.level = e.target.value; render(); };
+$("#f-topic").onchange = e => { filt.topic = e.target.value; render(); };
+document.querySelectorAll("#f-status button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#f-status button").forEach(x => x.classList.remove("on")); b.classList.add("on"); filt.status = b.dataset.v; render(); });
+$("#random").onclick = () => { const u = DATA.scenarios.filter(s => !s.solved); if (!u.length) return toast("Everything solved 🎉");
+  const s = u[Math.floor(Math.random() * u.length)]; open = s.id; filt = { status: "all", level: "", topic: "", q: "" }; $("#q").value = ""; $("#f-level").value = ""; $("#f-topic").value = "";
+  render(); document.querySelector(`tr[data-id="${s.id}"]`).scrollIntoView({ behavior: "smooth", block: "center" }); };
+
+load();
+setInterval(() => { if (!$("#out") || $("#out").style.display !== "block") load(); }, 5000);
+</script>
+</body>
+</html>

@@ -1,0 +1,276 @@
+#!/bin/bash
+# SadLab: local, Docker-based "broken server" practice for Linux / DevOps.
+# Usage: ./sad help
+set -u
+ROOT="$(cd "$(dirname "$0")" && pwd)"
+SCN="$ROOT/scenarios"
+STATE="$ROOT/.state"
+IMG=sadlab:latest
+CT=sadlab
+mkdir -p "$STATE"
+export DOCKER_CLI_HINTS=false
+touch "$STATE/progress"
+
+c_b=$'\e[1m'; c_g=$'\e[32m'; c_r=$'\e[31m'; c_y=$'\e[33m'; c_d=$'\e[2m'; c_0=$'\e[0m'
+
+die() { echo "${c_r}$*${c_0}" >&2; exit 1; }
+
+docker_ok() { docker info >/dev/null 2>&1 || die "Docker is not running. Start Docker Desktop and retry."; }
+
+find_scn() { # id -> path
+  local f
+  f=$(find "$SCN" -name "$1-*.sh" | head -1)
+  [ -n "$f" ] || die "No scenario '$1'. Run ./sad list"
+  echo "$f"
+}
+
+meta() { # file -> "ID|TOPIC|LEVEL|TYPE|TIME|TITLE"
+  ( source "$1"; echo "$ID|$TOPIC|$LEVEL|$TYPE|$TIME|$TITLE" )
+}
+
+current() { cat "$STATE/current" 2>/dev/null; }
+
+is_solved() { grep -q "^$1 " "$STATE/progress"; }
+
+# Event log for the dashboard: "<epoch> <event> <id> [n]"
+log_event() { echo "$(date +%s) $1 $2 ${3:-}" >> "$STATE/events"; }
+
+record_solved() {
+  local id=$1
+  is_solved "$id" || { echo "$id $(date '+%Y-%m-%d %H:%M')" >> "$STATE/progress"; log_event solved "$id"; }
+}
+
+# If the running container's scenario was solved from inside (sadcheck), record it.
+sync_progress() {
+  local id; id=$(current) || return 0
+  [ -n "$id" ] || return 0
+  docker exec "$CT" test -f /root/.sad/solved >/dev/null 2>&1 && record_solved "$id"
+  return 0
+}
+
+build() {
+  docker_ok
+  echo "Building $IMG (first time takes a few minutes)..."
+  docker build -t "$IMG" "$ROOT/image" || die "build failed"
+  # remember a hash of the image sources so we rebuild when they change
+  cat "$ROOT"/image/* | shasum | cut -d' ' -f1 > "$STATE/image.hash"
+}
+
+ensure_image() {
+  local h; h=$(cat "$ROOT"/image/* | shasum | cut -d' ' -f1)
+  if ! docker image inspect "$IMG" >/dev/null 2>&1 || [ "$h" != "$(cat "$STATE/image.hash" 2>/dev/null)" ]; then
+    build
+  fi
+}
+
+boot() {
+  docker rm -f "$CT" >/dev/null 2>&1
+  docker run -d --name "$CT" --hostname sadserver --privileged --cgroupns=private \
+    --tmpfs /run --tmpfs /run/lock "$IMG" >/dev/null || die "could not start container"
+  local s
+  for _ in $(seq 1 60); do
+    s=$(docker exec "$CT" systemctl is-system-running 2>/dev/null)
+    case "$s" in running|degraded) return 0;; esac
+    sleep 0.5
+  done
+  die "server did not boot (state: $s)"
+}
+
+load() { # file -> sets up container quietly
+  local f=$1 id
+  id=$(source "$f"; echo "$ID")
+  boot
+  docker cp "$f" "$CT:/root/.sad/scenario.sh" >/dev/null
+  docker exec "$CT" bash -c '
+    source /usr/local/lib/sadlab.sh; source /root/.sad/scenario.sh
+    { set -x; setup; set +x; } > /root/.sad/setup.log 2>&1
+    rm -f /home/admin/.bash_logout
+    { echo "# $TITLE"; echo; echo "Level: $LEVEL   Type: $TYPE   Time: ~${TIME}m"; echo; echo "$DESC"
+      echo
+      echo "------------------------------------------------------------"
+      echo "WHAT TO DO"
+      echo "  1. Investigate and fix it right here in this shell."
+      echo "  2. If the task asks for an answer, write it to ~/mysolution"
+      echo "     e.g.  echo 10.1.2.3 > ~/mysolution"
+      echo "  3. Check your work:   sadcheck"
+      echo "  Re-read the task:     cat ~/TASK.md"
+      echo "  Stuck? Type exit, then on your Mac run ./sad hint (repeat for more)"
+      echo "         or ./sad solution. ./sad shell brings you back here."
+      echo "------------------------------------------------------------"; } > /home/admin/TASK.md
+    chown admin: /home/admin/TASK.md
+    grep -q "cat /etc/motd" /home/admin/.bashrc || echo "cat /etc/motd; cat ~/TASK.md; echo" >> /home/admin/.bashrc
+    history -c' || die "setup failed (see: docker exec $CT cat /root/.sad/setup.log)"
+  echo "$id" > "$STATE/current"
+  rm -f "$STATE/hint.$id"
+}
+
+shell() {
+  docker exec "$CT" true >/dev/null 2>&1 || die "No server running. ./sad start <id>"
+  docker exec -it -u admin -w /home/admin "$CT" bash -l
+  sync_progress
+  echo "${c_d}(left the server; it is still running. ./sad shell | ./sad check | ./sad stop)${c_0}"
+}
+
+cmd_list() {
+  local filter=${1:-} f m id topic level type time title mark last="" n=0
+  if [ -n "$filter" ] && [ -n "$(find "$SCN" -name "$filter-*.sh")" ]; then cmd_info "$filter"; return; fi
+  printf "${c_b}%-6s %-6s %-6s %-5s %s${c_0}\n" ID LEVEL TYPE TIME TITLE
+  while IFS= read -r f; do
+    m=$(meta "$f")
+    IFS='|' read -r id topic level type time title <<< "$m"
+    [ -n "$filter" ] && [ "$topic" != "$filter" ] && [ "$level" != "$filter" ] && continue
+    if [ "$topic" != "$last" ]; then echo; echo "${c_y}== $topic ==${c_0}"; last=$topic; fi
+    if is_solved "$id"; then mark="${c_g}✔${c_0}"; else mark=" "; fi
+    printf "%-6s %-6s %-6s %-5s %s %s\n" "$id" "$level" "$type" "${time}m" "$mark" "$title"
+    n=$((n+1))
+  done < <(find "$SCN" -name '*.sh' | sort)
+  if [ "$n" = 0 ]; then
+    echo; echo "${c_r}Nothing matches '$filter'.${c_0} Filter by a topic or a level:"
+    echo "  topics: $(find "$SCN" -name '*.sh' | while IFS= read -r f; do meta "$f" | cut -d'|' -f2; done | sort -u | tr '\n' ' ')"
+    echo "  levels: easy medium hard"
+    echo "To read one scenario: ./sad info <id>   To play it: ./sad start <id>"
+    return 1
+  fi
+  echo
+  echo "Next: ./sad info <id> to read a task, ./sad start <id> to play it."
+  echo "Solved: $(wc -l < "$STATE/progress" | tr -d ' ') / $(find "$SCN" -name '*.sh' | wc -l | tr -d ' ')"
+}
+
+cmd_start() {
+  [ $# -ge 1 ] || die "usage: ./sad start <id>"
+  docker_ok; ensure_image
+  local f; f=$(find_scn "$1")
+  sync_progress
+  echo "Booting a fresh server and breaking it for '$1'..."
+  load "$f"
+  log_event start "$1"
+  shell
+}
+
+cmd_check() {
+  local id; id=$(current); [ -n "$id" ] || die "No scenario started."
+  if docker exec "$CT" /usr/local/bin/sadcheck; then
+    record_solved "$id"
+    echo "${c_g}Recorded $id as solved.${c_0}"
+  fi
+}
+
+cmd_hint() {
+  local id; id=${1:-$(current)}; [ -n "$id" ] || die "usage: ./sad hint [id]"
+  local f; f=$(find_scn "$id")
+  local n; n=$(( $(cat "$STATE/hint.$id" 2>/dev/null || echo 0) + 1 ))
+  ( source "$f"
+    total=${#HINTS[@]}
+    [ "$n" -gt "$total" ] && n=$total
+    for i in $(seq 1 "$n"); do echo "${c_y}Hint $i/$total:${c_0} ${HINTS[$((i-1))]}"; done
+    [ "$n" -ge "$total" ] && echo "${c_d}(no more hints; ./sad solution $id shows the answer)${c_0}" )
+  echo "$n" > "$STATE/hint.$id"
+  log_event hint "$id" "$n"
+}
+
+cmd_solution() {
+  local id; id=${1:-$(current)}; [ -n "$id" ] || die "usage: ./sad solution [id]"
+  local f; f=$(find_scn "$id")
+  log_event solution "$id"
+  ( source "$f"
+    echo "${c_b}$TITLE: solution${c_0}"; echo; echo "$SOLUTION"; echo
+    echo "${c_b}Reference commands:${c_0}"
+    declare -f solve | sed '1,2d;$d' | sed 's/^    //' )
+}
+
+cmd_info() {
+  local id; id=${1:-$(current)}; [ -n "$id" ] || die "usage: ./sad info <id>"
+  local f; f=$(find_scn "$id")
+  ( source "$f"; echo "${c_b}$TITLE${c_0}  [$ID · $TOPIC · $LEVEL · $TYPE · ~${TIME}m]"; echo; echo "$DESC" )
+  echo
+  echo "${c_d}(Paths above are inside the practice server, not on your Mac.)${c_0}"
+  echo "${c_y}Start it:${c_0} ./sad start $id   → your prompt becomes admin@sadserver:~\$"
+}
+
+cmd_reset() { local id; id=$(current); [ -n "$id" ] || die "No scenario started."; cmd_start "$id"; }
+
+cmd_stop() { sync_progress; docker rm -f "$CT" >/dev/null 2>&1; rm -f "$STATE/current"; echo "Server removed."; }
+
+cmd_random() {
+  local f
+  f=$(find "$SCN" -name '*.sh' | while IFS= read -r x; do id=$(meta "$x" | cut -d'|' -f1); is_solved "$id" || echo "$id"; done | awk 'BEGIN{srand()} {a[NR]=$0} END{if(NR) print a[int(rand()*NR)+1]}')
+  [ -n "$f" ] || die "Everything solved. Nice."
+  cmd_start "$f"
+}
+
+# Maintainer tool: for each scenario, check must FAIL after setup and PASS after solve().
+cmd_selftest() {
+  docker_ok; ensure_image
+  local f id pass=0 fail=0 bad="" list="$STATE/selftest.list"
+  if [ $# -gt 0 ]; then : > "$list"; for i in "$@"; do find_scn "$i" >> "$list"; done
+  else find "$SCN" -name '*.sh' | sort > "$list"; fi
+  while IFS= read -r f; do
+    id=$(source "$f"; echo "$ID")
+    printf "%-6s " "$id"
+    load "$f" >/dev/null 2>&1 || { echo "${c_r}SETUP ERROR${c_0}"; fail=$((fail+1)); bad="$bad $id"; continue; }
+    if docker exec "$CT" /usr/local/bin/sadcheck >/dev/null 2>&1; then
+      echo "${c_r}BROKEN: check passes before fixing${c_0}"; fail=$((fail+1)); bad="$bad $id"; continue
+    fi
+    docker exec "$CT" bash -c 'source /usr/local/lib/sadlab.sh; source /root/.sad/scenario.sh; cd /home/admin; solve' > "$STATE/selftest.$id.log" 2>&1
+    if docker exec "$CT" /usr/local/bin/sadcheck >> "$STATE/selftest.$id.log" 2>&1; then
+      echo "${c_g}ok${c_0}"; pass=$((pass+1))
+    else
+      echo "${c_r}FAIL: check fails after solve() (see .state/selftest.$id.log)${c_0}"; fail=$((fail+1)); bad="$bad $id"
+    fi
+  done < "$list"
+  [ -n "${SAD_KEEP:-}" ] || { docker rm -f "$CT" >/dev/null 2>&1; rm -f "$STATE/current"; }
+  echo; echo "selftest: $pass ok, $fail failed${bad:+ ($bad )}"
+  [ "$fail" = 0 ]
+}
+
+# Machine-readable scenario list for the dashboard (fields \x1f, records \x1e).
+cmd_meta() {
+  local f
+  find "$SCN" -name '*.sh' | sort | while IFS= read -r f; do
+    ( source "$f"; printf '%s\x1f' "$ID" "$TOPIC" "$LEVEL" "$TYPE" "$TIME" "$TITLE" "$DESC" "${#HINTS[@]}"; printf '\x1e' )
+  done
+}
+
+cmd_ui() {
+  command -v python3 >/dev/null || die "python3 is needed for the dashboard"
+  python3 "$ROOT/ui/server.py" "${1:-8765}"
+}
+
+cmd_help() {
+  cat <<EOF
+${c_b}SadLab${c_0}: break-and-fix Linux/DevOps practice servers in Docker.
+
+  ./sad list [topic|level]   list scenarios (✔ = solved)
+  ./sad info <id>            read a scenario without starting it
+  ./sad start <id>           boot a fresh broken server and open a shell
+  ./sad random               start a random unsolved scenario
+  ./sad shell                re-enter the running server
+  ./sad check                run the checker (or run 'sadcheck' inside)
+  ./sad hint [id]            reveal the next hint
+  ./sad solution [id]        show the explanation + reference commands
+  ./sad reset                restart the current scenario from scratch
+  ./sad stop                 destroy the server
+  ./sad build                rebuild the base image
+  ./sad ui [port]            progress dashboard in your browser (default 8765)
+  ./sad selftest [id...]     verify scenarios (maintainers)
+EOF
+}
+
+case "${1:-help}" in
+  list|ls) shift; cmd_list "$@";;
+  info) shift; cmd_info "$@";;
+  start|run) shift; cmd_start "$@";;
+  random) cmd_random;;
+  shell|ssh) shell;;
+  check) cmd_check;;
+  hint) shift; cmd_hint "$@";;
+  solution|answer) shift; cmd_solution "$@";;
+  reset) cmd_reset;;
+  stop) cmd_stop;;
+  build) build;;
+  selftest) shift; cmd_selftest "$@";;
+  ui|dashboard) shift; cmd_ui "$@";;
+  meta) cmd_meta;;
+  sync) sync_progress;;
+  *) cmd_help;;
+esac

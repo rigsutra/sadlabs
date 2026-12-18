@@ -10,6 +10,7 @@ jobs:
       - name: Bash syntax
         run: |
           bash -n sad image/lib.sh image/sadcheck
+          ./sad path >/dev/null
           find scenarios -name '*.sh' -print0 | xargs -0 -n1 bash -n
       - name: Python syntax
         run: python3 -m py_compile ui/server.py
@@ -24,5 +25,11 @@ jobs:
           done
           ids=$(for f in scenarios/*/*.sh; do (source "$f"; echo "$ID"); done | sort)
           dup=$(echo "$ids" | uniq -d); [ -z "$dup" ] || { echo "duplicate IDs: $dup"; exit 1; }
+      - name: Every topic has a lesson and a stage
+        run: |
+          for t in $(for f in scenarios/*/*.sh; do (source "$f"; echo "$TOPIC"); done | sort -u); do
+            [ -f "lessons/$t.md" ] || { echo "missing lessons/$t.md"; exit 1; }
+            grep -v '^#' curriculum.txt | cut -d'|' -f4 | tr ' ' '\n' | grep -qx "$t" || { echo "topic $t not in curriculum.txt"; exit 1; }
+          done
       - name: SCENARIOS.md is up to date
         run: ./sad catalog && git diff --exit-code SCENARIOS.md

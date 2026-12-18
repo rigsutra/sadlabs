@@ -1,0 +1,8 @@
+# SadLabs learning path: stage|stage title|skill earned|topics in order (space-separated)|what you learn
+1|Foundations|Linux Foundations|foundations|First steps on a Linux server: files, search, pipes, permissions, processes, services.
+2|Linux Core|Linux Administrator|linux-bash processes storage users-permissions|Day-to-day administration: text processing, processes and signals, disks and filesystems, users and access.
+3|Services & Networking|Service Operator|systemd-cron networking web-servers databases|Running services: systemd and scheduling, network troubleshooting, nginx, Redis and SQL.
+4|Operations|Operations Engineer|scripting observability performance backup|Operating systems well: automation scripts, logs and health checks, resource limits, backup and restore.
+5|Security & Change|DevSecOps Practitioner|tls security git|Trust and change control: certificates and PKI, hardening and intrusion clean-up, safe Git workflows.
+6|Production|Incident Responder|incidents|Multi-fault outages under pressure: triage, root cause, fix.
+7|Mastery|DevOps Engineer|capstones|Projects that combine every topic: ship a service, build CI/CD, harden, run on-call, build monitoring.

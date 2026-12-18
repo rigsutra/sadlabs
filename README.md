@@ -1,17 +1,21 @@
 # SadLabs: free, offline Linux & DevOps troubleshooting labs
 
-**Practice fixing broken Linux servers on your own machine.** SadLabs boots a real
-(Docker-based) Debian server, breaks something on purpose, and gives you a shell,
-a task and an automatic checker. It has 51 scenarios covering Bash, processes,
-disks, permissions, systemd, cron, networking, nginx, databases, Git, security,
-and multi-fault production incidents.
+**Learn Linux and DevOps by fixing broken servers, from your first `ls` to running
+production.** SadLabs boots a real (Docker-based) Debian server, breaks something
+on purpose, and gives you a shell, a task and an automatic checker.
+
+- **93 hands-on scenarios** across 17 topics, plus 5 multi-milestone **DevOps capstone projects**
+- A **learning path** in 7 stages, from beginner to master, with a **lesson for every topic** and a
+  **skill badge** for every completed stage
+- A local **progress dashboard** that shows your path, skills, streak and hints used
 
 Use it to prepare for **DevOps, SRE, Linux sysadmin and platform engineering
 interviews**, or to build real troubleshooting muscle. It's free, works offline,
 needs no sign-up, and you can reset as many times as you like.
 
 [![CI](https://github.com/rigsutra/sadlabs/actions/workflows/ci.yml/badge.svg)](https://github.com/rigsutra/sadlabs/actions/workflows/ci.yml)
-![Scenarios](https://img.shields.io/badge/scenarios-51-blue)
+![Scenarios](https://img.shields.io/badge/scenarios-93-blue)
+![Capstones](https://img.shields.io/badge/capstones-5-purple)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 ![Platform](https://img.shields.io/badge/runs%20on-Docker-2496ED)
 
@@ -26,12 +30,12 @@ needs no sign-up, and you can reset as many times as you like.
 - **Real server behaviour.** systemd runs as PID 1, so services, timers,
   journald, cron, nginx, sshd, redis, iptables and real ext4 loop-mounted disks
   work like on a cloud VM.
+- **Learn, then practise.** Read a short lesson (`./sad learn <topic>`), then fix real
+  breakage. Beginner scenarios are guided; later ones are realistic and terse.
 - **Automatic checking.** Every scenario has a checker (`sadcheck`) that tells
-  you when it's really fixed.
-- **Hints, then solutions.** Reveal hints one at a time; every scenario has a
+  you when it's really fixed. Capstones show milestone-by-milestone progress.
+- **Hints, then solutions.** Reveal hints one at a time. Every scenario has a
   written explanation and reference commands.
-- **Progress tracking.** A local web dashboard shows solved scenarios, topics,
-  streaks and hints used.
 - **Easy to extend.** A scenario is one small Bash file. Add your own in minutes.
 
 ## Quick start
@@ -42,8 +46,9 @@ and Bash. The ~600 MB image builds automatically on first start.
 ```bash
 git clone https://github.com/rigsutra/sadlabs.git
 cd sadlabs
-./sad list                 # all scenarios, ✔ = solved
-./sad start lb01           # boot a broken server and get a shell
+./sad path                 # your learning path: stages, skills, progress
+./sad learn foundations    # read the first lesson
+./sad next                 # boot the next recommended broken server
 ```
 
 Inside the server (your prompt becomes `admin@sadlabs:~$`):
@@ -59,6 +64,9 @@ Back on your machine:
 
 | Command | What it does |
 |---|---|
+| `./sad path` | Learning path: stages, skills earned, progress per topic, next step |
+| `./sad next` | Start the next recommended scenario on the path |
+| `./sad learn [topic\|id]` | Read the lesson for a topic (no argument lists all lessons) |
 | `./sad list [topic\|level\|id]` | List scenarios, filter them, or read one |
 | `./sad start <id>` | Boot a fresh broken server and open a shell |
 | `./sad random` | Start a random unsolved scenario |
@@ -70,26 +78,58 @@ Back on your machine:
 | `./sad stop` | Destroy the server |
 | `./sad ui` | Open the progress dashboard at http://127.0.0.1:8765 |
 
+## Learning path: beginner to master
+
+Each stage earns a skill when you have solved every scenario in it.
+
+| Stage | Topics | Skill earned |
+|---|---|---|
+| 1. Foundations | foundations (guided) | Linux Foundations |
+| 2. Linux Core | linux-bash, processes, storage, users-permissions | Linux Administrator |
+| 3. Services & Networking | systemd-cron, networking, web-servers, databases | Service Operator |
+| 4. Operations | scripting, observability, performance, backup | Operations Engineer |
+| 5. Security & Change | tls, security, git | DevSecOps Practitioner |
+| 6. Production | incidents | Incident Responder |
+| 7. Mastery | capstones | **DevOps Engineer** |
+
+The path is defined in [`curriculum.txt`](curriculum.txt) and the lessons live in [`lessons/`](lessons).
+
 ## Scenarios
 
-51 scenarios across 11 topics. The full list with every task is in
+93 scenarios: 36 easy, 46 medium, 6 hard, 5 master. The full list with every task is in
 **[SCENARIOS.md](SCENARIOS.md)**.
 
-| Topic | Scenarios | What you practice |
+| Topic | # | What you practise |
 |---|---|---|
-| Linux & Bash | 10 | awk/sort/uniq pipelines, jq on JSON logs, checksums, CRLF "bad interpreter", quoting bugs, globbing without `ls`, ports from `/proc/net/tcp` |
-| Processes | 5 | spoofed process names, respawning parents, "address already in use", SIGHUP reloads, zombie processes |
-| Storage | 5 | "No space left on device", inode exhaustion, `chattr +i`, broken `/etc/fstab`, files hidden under mount points (df vs du) |
+| Foundations | 10 | navigating and searching, pipes and redirection, permissions, processes and signals, PATH and environment, tar, editing configs, services |
+| Linux & Bash | 10 | awk/sort/uniq pipelines, jq, checksums, CRLF "bad interpreter", quoting bugs, globbing without `ls`, ports from `/proc/net/tcp` |
+| Processes | 5 | spoofed process names, respawning parents, "address already in use", SIGHUP reloads, zombies |
+| Storage | 5 | "No space left on device", inode exhaustion, `chattr +i`, broken `/etc/fstab`, files hidden under mount points |
 | Users & permissions | 5 | bulk user creation, setgid + default ACLs, sudoers.d pitfalls, directory execute bits, locked/expired accounts |
-| systemd & cron | 5 | failing units, timers that never fire, cron.d naming/permissions/`%`, drop-in overrides and start limits, journalctl |
-| Networking | 5 | `/etc/hosts` + nsswitch, iptables custom chains, wrong bind address, SSH key auth + StrictModes, finding outbound connections |
-| Web servers | 5 | nginx won't start, 403 Forbidden, 502 Bad Gateway, HTTPS/TLS setup, 413 Request Entity Too Large |
-| Databases | 3 | Redis won't start, SQL aggregation, SQLite "database is locked" |
-| Git | 3 | recover commits with reflog, purge a leaked secret from history, merge conflicts |
-| Security | 3 | rogue SUID binaries, malware persistence (cron, systemd, profile.d, SSH keys), permission audit |
-| Incidents | 2 | multi-fault outages: 502 chain across DNS/config/systemd, 3 AM disk alert with deleted-open files and logrotate |
+| systemd & cron | 5 | failing units, timers, cron.d naming/permissions/`%`, drop-in overrides and start limits, journalctl |
+| Networking | 5 | `/etc/hosts` + nsswitch, iptables chains, bind address, SSH keys + StrictModes, outbound connections |
+| Web servers | 5 | nginx won't start, 403, 502, HTTPS + redirects, 413 upload limit |
+| Databases | 3 | Redis config, SQL aggregation, SQLite "database is locked" |
+| Shell scripting | 7 | write-to-spec tools: log summarizer, idempotent provisioning, retry with backoff, safe scripts, JSON→CSV, Python health checker |
+| Observability | 5 | log forensics, rsyslog routing, logrotate, health-check script, persistent journal |
+| Performance | 5 | "too many open files", memory limits, disk I/O hogs, nice/CPUWeight, per-user limits |
+| Backup & recovery | 5 | restore from dated backups, rsync mirrors, corrupt archives, restore deleted rows, rotation script |
+| TLS & certificates | 5 | expired certs, incomplete chains, key mismatch, expiry inventory, running your own CA |
+| Security | 3 | rogue SUID binaries, malware persistence, permission audit |
+| Git | 3 | reflog recovery, purge a leaked secret, merge conflicts |
+| Incidents | 2 | multi-fault outages: 502 chain, 3 AM disk alert |
 
-Levels: 18 easy, 28 medium, 5 hard.
+### DevOps capstones
+
+Projects that combine every topic. `sadcheck` scores each milestone, and your best score is saved.
+
+| ID | Project | Combines |
+|---|---|---|
+| cp01 | Ship a service to production from scratch | users, git release tags, config permissions, systemd, nginx + TLS, backup timer, logs |
+| cp02 | Build a git push-to-deploy pipeline with rollback | git hooks, test gating, atomic symlink releases, pruning, rollback, audit log |
+| cp03 | Harden a server before it goes on the internet | SSH, sudo, iptables (tested from a separate network namespace), account and file hygiene |
+| cp04 | The on-call shift from hell | crash loop, full disk, DNS, expired cert, DB lock, access request, postmortem |
+| cp05 | Build the monitoring that would have paged you | write a checker for services/disks/certs/HTTP, systemd timer, logrotate |
 
 ## How it works
 
@@ -97,15 +137,13 @@ Levels: 18 easy, 28 medium, 5 hard.
 |---|---|
 | [`image/Dockerfile`](image/Dockerfile) | Debian 12 + systemd + ops tools. Learner user `admin` with sudo. |
 | [`scenarios/<topic>/<id>-<slug>.sh`](scenarios) | One file per scenario: metadata, `setup()`, `check()`, `solve()` |
+| [`lessons/<topic>.md`](lessons) | One lesson per topic: concepts, command toolkit, failure patterns, method |
+| [`curriculum.txt`](curriculum.txt) | Stages, their topics and the skill each one earns |
 | [`sad`](sad) | Host CLI: boots the container, runs `setup()`, opens your shell, tracks progress |
 | [`image/sadcheck`](image/sadcheck) | Runs the scenario's `check()` as root from inside the server |
 | [`ui/`](ui) | Local progress dashboard (Python standard library + one HTML file) |
 
-`setup()` runs as root before you log in, and its output is hidden. When the
-answer is a value (an IP, a count, a path), you write it to
-`/home/admin/mysolution`. Progress lives in `.state/`, which git ignores.
-
-Some scenarios take away `sudo` or tools like `ls`, `ss`, `find` on purpose.
+Progress lives in `.state/`, which git ignores.
 
 ## Add your own scenario
 
@@ -125,16 +163,23 @@ passes after `solve`. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Security note
 
-The practice container runs with `--privileged` (systemd, loop devices and
-iptables need it). Only run scenarios from this repo or ones you've read. See
-[SECURITY.md](SECURITY.md).
+The practice container runs with `--privileged` (systemd, loop devices, network
+namespaces and iptables need it). Only run scenarios from this repo or ones you've
+read. See [SECURITY.md](SECURITY.md).
 
 ## FAQ
 
+**I'm a complete beginner. Where do I start?**
+Run `./sad path`, read `./sad learn foundations`, then `./sad next`. The Foundations
+scenarios are guided and list the commands that help.
+
+**What does "DevOps Engineer" mean here?**
+It's the skill you earn by finishing the capstones. Those projects make you combine
+Linux, systemd, nginx, TLS, git, scripting, security and incident response the way the job does.
+
 **Is this a free alternative to SadServers?**
 It's a free, offline, self-hosted lab in the same spirit: broken servers you fix
-against a checker. The scenarios are original, and it isn't affiliated with
-SadServers.
+against a checker. The scenarios are original, and it isn't affiliated with SadServers.
 
 **Does it work on macOS, Windows and Linux?**
 Yes, anywhere Docker runs Linux containers: Docker Desktop on macOS (Intel and
@@ -143,18 +188,13 @@ Apple silicon) and Windows (use WSL2 for Bash), or Docker Engine on Linux.
 **Do I need internet access?**
 Only to build the image the first time. After that, everything runs offline.
 
-**Is it good for DevOps / SRE interview prep?**
-Yes. The scenarios mirror classic interview and on-call problems: full disks,
-broken systemd units, nginx 502s, DNS and firewall issues, permissions, cron,
-and leaked secrets in Git.
-
 **Can I reset a scenario?**
 `./sad reset` rebuilds the server from scratch in a few seconds.
 
 ## Roadmap
 
-PostgreSQL/MySQL, Docker-in-Docker, Kubernetes (kind/k3s), Terraform state
-drift, Prometheus alerting, and CI pipeline scenarios. Contributions welcome.
+PostgreSQL, HAProxy load balancing, Docker-in-Docker, Kubernetes (kind/k3s),
+Ansible, and Prometheus scenarios. Contributions welcome.
 
 ## License
 

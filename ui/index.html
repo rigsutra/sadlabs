@@ -97,6 +97,35 @@
   .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg);
            padding: 9px 16px; border-radius: 8px; font-size: 13px; opacity: 0; transition: opacity .25s; pointer-events: none; }
   .toast.show { opacity: 1; }
+  .pill.master { background: var(--accent-soft); color: var(--accent); }
+  .fill.master { background: var(--accent); }
+  .stage { border-left: 3px solid var(--line); padding: 4px 0 12px 14px; margin-left: 4px; position: relative; }
+  .stage.done { border-left-color: var(--good); } .stage.active { border-left-color: var(--accent); }
+  .stage-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .stage-title { font-weight: 650; }
+  .stage-title small { color: var(--muted); font-weight: 400; margin-right: 6px; }
+  .stage-blurb { color: var(--muted); font-size: 12px; margin: 2px 0 6px; }
+  .badge { font-size: 11px; padding: 2px 9px; border-radius: 99px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+  .badge.earned { background: var(--good-soft); color: var(--good); border-color: transparent; font-weight: 600; }
+  .topic-row { display: grid; grid-template-columns: 140px 1fr 46px 28px; align-items: center; gap: 8px; padding: 3px 6px; border-radius: 6px; cursor: pointer; }
+  .topic-row:hover { background: var(--bg); } .topic-row.active { background: var(--accent-soft); }
+  .topic-row .name { font-size: 13px; } .topic-row .num { text-align: right; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .book { border: 0; background: none; padding: 0; font-size: 14px; cursor: pointer; opacity: .75; } .book:hover { opacity: 1; }
+  .next { display: flex; align-items: center; gap: 14px; justify-content: space-between; flex-wrap: wrap; }
+  .next .t { font-size: 16px; font-weight: 650; margin: 2px 0; }
+  .skills { display: flex; flex-wrap: wrap; gap: 6px; }
+  .modal { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; align-items: flex-start; justify-content: center; padding: 40px 16px; overflow-y: auto; z-index: 10; }
+  .modal.show { display: flex; }
+  .modal .sheet { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; max-width: 820px; width: 100%; padding: 26px 32px; position: relative; }
+  .modal .close { position: absolute; top: 14px; right: 14px; }
+  .md h1 { font-size: 22px; margin: 0 0 8px; } .md h2 { font-size: 16px; margin: 22px 0 8px; text-transform: none; letter-spacing: 0; color: var(--text); }
+  .md h3 { font-size: 14px; margin: 16px 0 6px; }
+  .md blockquote { margin: 8px 0; padding: 8px 12px; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 6px; }
+  .md code { font-family: var(--mono); font-size: 12.5px; background: var(--bg); padding: 1px 5px; border-radius: 4px; }
+  .md pre { background: var(--bg); border: 1px solid var(--line); padding: 10px 12px; border-radius: 8px; overflow-x: auto; }
+  .md pre code { background: none; padding: 0; }
+  .md table { margin: 8px 0; font-size: 13px; } .md td, .md th { padding: 5px 8px; border: 1px solid var(--line); }
+  .md a { color: var(--accent); } .md li { margin: 3px 0; }
   @media (max-width: 900px) { .kpis { grid-template-columns: 1fr 1fr; } .grid2 { grid-template-columns: 1fr; } .hide-sm { display: none; } }
 </style>
 </head>
@@ -120,13 +149,17 @@
     <div class="panel kpi"><div class="label">Practice time</div><div class="value" id="k-time">0h</div><div class="sub">estimated, from solved scenarios</div></div>
   </section>
 
+  <section class="panel next" id="next" style="margin-bottom:14px"></section>
+
   <section class="grid2">
     <div class="panel">
-      <h2>By topic</h2>
-      <div id="topics"></div>
+      <h2>Learning path · beginner to master</h2>
+      <div id="path"></div>
     </div>
     <div class="panel">
-      <h2>By level</h2>
+      <h2>Skills earned</h2>
+      <div class="skills" id="skills"></div>
+      <h2 style="margin-top:20px">By level</h2>
       <div id="levels"></div>
       <h2 style="margin-top:20px">Last 28 days</h2>
       <div class="heat" id="heat"></div>
@@ -140,7 +173,7 @@
       <div class="seg" id="f-status">
         <button data-v="all" class="on">All</button><button data-v="todo">To do</button><button data-v="tried">Started</button><button data-v="done">Solved</button>
       </div>
-      <select id="f-level"><option value="">All levels</option><option>easy</option><option>medium</option><option>hard</option></select>
+      <select id="f-level"><option value="">All levels</option><option>easy</option><option>medium</option><option>hard</option><option>master</option></select>
       <select id="f-topic"><option value="">All topics</option></select>
       <button id="random">🎲 Random unsolved</button>
     </div>
@@ -151,6 +184,7 @@
   </section>
 </div>
 <div class="toast" id="toast"></div>
+<div class="modal" id="modal"><div class="sheet"><button class="close small" id="mclose">Close ✕</button><div class="md" id="mbody"></div></div></div>
 
 <script>
 const $ = s => document.querySelector(s);
@@ -200,12 +234,33 @@ function render() {
     if (i === 27) $("#heat-from").textContent = d.toLocaleDateString(undefined, { month: "short", day: "numeric" }); }
   $("#heat").innerHTML = heat;
 
-  // topics & levels
+  // learning path
   const topics = [...new Set(S.map(s => s.topic))];
-  $("#topics").innerHTML = topics.map(t => { const a = S.filter(s => s.topic === t), d = a.filter(s => s.solved).length;
-    return `<div class="bar-row ${filt.topic === t ? "active" : ""}" data-topic="${esc(t)}"><span class="name">${esc(t)}</span><div class="track"><div class="fill" style="width:${d / a.length * 100}%"></div></div><span class="num">${d}/${a.length}</span></div>`; }).join("");
+  let firstOpen = null;
+  $("#path").innerHTML = (DATA.stages || []).map(st => {
+    const all = S.filter(s => st.topics.includes(s.topic)), d = all.filter(s => s.solved).length, done = all.length && d === all.length;
+    if (!done && firstOpen === null) firstOpen = st.stage;
+    const rows = st.topics.map(t => { const a = S.filter(s => s.topic === t), dd = a.filter(s => s.solved).length;
+      return `<div class="topic-row ${filt.topic === t ? "active" : ""}" data-topic="${esc(t)}"><span class="name">${esc(t)}</span><div class="track"><div class="fill" style="width:${a.length ? dd / a.length * 100 : 0}%"></div></div><span class="num">${dd}/${a.length}</span>${DATA.lessons[t] ? `<button class="book" data-lesson="${esc(t)}" title="Lesson: ${esc(DATA.lessons[t])}">📖</button>` : "<span></span>"}</div>`; }).join("");
+    return `<div class="stage ${done ? "done" : firstOpen === st.stage ? "active" : ""}"><div class="stage-head"><div class="stage-title"><small>Stage ${st.stage}</small>${esc(st.title)}</div>
+      <span class="badge ${done ? "earned" : ""}">${done ? "🏅 " : "○ "}${esc(st.skill)}</span></div><div class="stage-blurb">${esc(st.blurb)} · ${d}/${all.length}</div>${rows}</div>`; }).join("");
   document.querySelectorAll("[data-topic]").forEach(el => el.onclick = () => { filt.topic = filt.topic === el.dataset.topic ? "" : el.dataset.topic; $("#f-topic").value = filt.topic; render(); });
-  $("#levels").innerHTML = ["easy", "medium", "hard"].map(l => { const a = S.filter(s => s.level === l), d = a.filter(s => s.solved).length;
+  document.querySelectorAll("[data-lesson]").forEach(el => el.onclick = e => { e.stopPropagation(); lesson(el.dataset.lesson); });
+  $("#skills").innerHTML = (DATA.stages || []).map(st => { const all = S.filter(s => st.topics.includes(s.topic)), done = all.length && all.every(s => s.solved);
+    return `<span class="badge ${done ? "earned" : ""}" title="Complete stage ${st.stage}: ${esc(st.title)}">${done ? "🏅" : "○"} ${esc(st.skill)}</span>`; }).join("");
+
+  // next up
+  const nx = DATA.next && S.find(s => s.id === DATA.next);
+  $("#next").innerHTML = nx ? `<div><div class="label muted" style="font-size:12px">NEXT UP ON YOUR PATH</div><div class="t">${esc(nx.title)}</div>
+      <div class="tags"><span class="id">${nx.id}</span> · ${esc(nx.topic)} · <span class="pill ${nx.level}">${nx.level}</span> · ~${nx.time} min</div></div>
+      <div class="actions" style="display:flex;gap:8px">${DATA.lessons[nx.topic] ? `<button data-lesson="${esc(nx.topic)}">📖 Study ${esc(nx.topic)}</button>` : ""}<button data-show="${nx.id}">Read task</button><button class="primary" data-start="${nx.id}">▶ Start in Terminal</button></div>`
+    : `<div class="t">🎓 Every stage complete. You are a DevOps Engineer.</div>`;
+  document.querySelectorAll("#next [data-lesson]").forEach(el => el.onclick = () => lesson(el.dataset.lesson));
+  document.querySelectorAll("[data-start]").forEach(el => el.onclick = () => act("start", el.dataset.start));
+  document.querySelectorAll("[data-show]").forEach(el => el.onclick = () => { open = el.dataset.show; filt = { status: "all", level: "", topic: "", q: "" }; render();
+    document.querySelector(`tr[data-id="${open}"]`).scrollIntoView({ behavior: "smooth", block: "center" }); });
+
+  $("#levels").innerHTML = ["easy", "medium", "hard", "master"].map(l => { const a = S.filter(s => s.level === l), d = a.filter(s => s.solved).length;
     return `<div class="bar-row ${filt.level === l ? "active" : ""}" data-level="${l}"><span class="name">${l}</span><div class="track"><div class="fill ${l}" style="width:${a.length ? d / a.length * 100 : 0}%"></div></div><span class="num">${d}/${a.length}</span></div>`; }).join("");
   document.querySelectorAll("[data-level]").forEach(el => el.onclick = () => { filt.level = filt.level === el.dataset.level ? "" : el.dataset.level; $("#f-level").value = filt.level; render(); });
   const sel = $("#f-topic"); if (sel.options.length === 1) topics.forEach(t => sel.add(new Option(t, t)));
@@ -222,13 +277,14 @@ function render() {
       <td>${esc(s.title)} ${isCur ? '<span class="pill cur">running</span>' : ""}</td><td class="hide-sm muted">${esc(s.topic)}</td>
       <td><span class="pill ${s.level}">${s.level}</span></td><td class="hide-sm muted">${s.time}m</td>
       <td class="hide-sm muted">${s.hints_used ? s.hints_used + "/" + s.hints : "–"}${s.solution_viewed ? " · sol" : ""}</td>
-      <td class="hide-sm muted">${s.solved ? fmtDate(s.solved_ts) + (s.clean ? " ★" : "") : s.attempts ? s.attempts + " attempt" + (s.attempts > 1 ? "s" : "") : ""}</td></tr>`;
+      <td class="hide-sm muted">${s.solved ? fmtDate(s.solved_ts) + (s.clean ? " ★" : "") : s.score ? `best ${s.score[0]}/${s.score[1]} checks` : s.attempts ? s.attempts + " attempt" + (s.attempts > 1 ? "s" : "") : ""}</td></tr>`;
     if (open === s.id) html += `<tr class="detail"><td colspan="8">
       <pre>${esc(s.desc)}</pre>
       <div class="tags">Type: ${s.type} · ${s.hints} hint${s.hints === 1 ? "" : "s"} available${s.attempts ? ` · started ${s.attempts}×` : ""}</div><br>
       <div class="actions">
         <button class="primary" data-act="start">▶ Start in Terminal</button>
         <button data-act="copy">Copy command</button>
+        ${DATA.lessons[s.topic] ? `<button data-act="lesson">📖 Lesson</button>` : ""}
         <button data-act="hint">💡 Next hint</button>
         <button data-act="solution">Show solution</button>
       </div>
@@ -240,6 +296,7 @@ function render() {
 
 async function act(a, id) {
   const out = $("#out"), show = txt => { out.style.display = "block"; out.querySelector("pre").textContent = txt; };
+  if (a === "lesson") { const s = DATA.scenarios.find(x => x.id === id); return lesson(s.topic); }
   if (a === "start") { const r = await post("/api/start", id); toast(r.output || r.error); setTimeout(load, 4000); }
   if (a === "copy") { await navigator.clipboard.writeText(`./sad start ${id}`); toast("Copied: ./sad start " + id); }
   if (a === "hint") { const r = await post("/api/hint", id); show(r.output); load_soft(); }
@@ -248,6 +305,34 @@ async function act(a, id) {
 // refresh numbers without closing the open hint output
 async function load_soft() { DATA = await (await fetch("/api/state")).json(); const keep = $("#out") && $("#out").innerHTML, vis = $("#out") && $("#out").style.display;
   render(); if (keep && $("#out")) { $("#out").innerHTML = keep; $("#out").style.display = vis; } }
+
+function md(src) {
+  const inline = t => esc(t).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/(^|[\s(])\*([^*\s][^*]*)\*/g, "$1<i>$2</i>")
+    .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+  const L = src.split("\n"); let h = "", i = 0;
+  while (i < L.length) {
+    let l = L[i];
+    if (l.startsWith("```")) { let c = []; i++; while (i < L.length && !L[i].startsWith("```")) c.push(L[i++]); i++; h += `<pre><code>${esc(c.join("\n"))}</code></pre>`; continue; }
+    if (/^#{1,3} /.test(l)) { const n = l.match(/^#+/)[0].length; h += `<h${n}>${inline(l.slice(n + 1))}</h${n}>`; i++; continue; }
+    if (l.startsWith(">")) { let c = []; while (i < L.length && L[i].startsWith(">")) c.push(L[i++].replace(/^> ?/, "")); h += `<blockquote>${inline(c.join(" "))}</blockquote>`; continue; }
+    if (/^\s*\|/.test(l)) { let rows = []; while (i < L.length && /^\s*\|/.test(L[i])) rows.push(L[i++]);
+      rows = rows.filter(r => !/^\s*\|[\s:|-]+\|\s*$/.test(r)).map(r => r.trim().replace(/^\||\|$/g, "").split("|"));
+      h += "<table>" + rows.map((r, k) => "<tr>" + r.map(c => k ? `<td>${inline(c.trim())}</td>` : `<th>${inline(c.trim())}</th>`).join("") + "</tr>").join("") + "</table>"; continue; }
+    if (/^\s*([-*]|\d+\.) /.test(l)) { const ol = /^\s*\d+\./.test(l); let it = [];
+      while (i < L.length && /^\s*([-*]|\d+\.) /.test(L[i])) { let t = L[i++].replace(/^\s*([-*]|\d+\.) /, ""); while (i < L.length && /^\s{2,}\S/.test(L[i]) && !/^\s*([-*]|\d+\.) /.test(L[i])) t += " " + L[i++].trim(); it.push(t); }
+      h += (ol ? "<ol>" : "<ul>") + it.map(t => `<li>${inline(t)}</li>`).join("") + (ol ? "</ol>" : "</ul>"); continue; }
+    if (l.trim() === "") { i++; continue; }
+    let p = []; while (i < L.length && L[i].trim() !== "" && !/^(#|>|```|\s*\||\s*([-*]|\d+\.) )/.test(L[i])) p.push(L[i++]); h += `<p>${inline(p.join(" "))}</p>`;
+  }
+  return h;
+}
+async function lesson(topic) {
+  const r = await (await fetch("/api/lesson?topic=" + encodeURIComponent(topic))).json();
+  $("#mbody").innerHTML = r.markdown ? md(r.markdown) : "No lesson yet."; $("#modal").classList.add("show"); $("#modal").scrollTop = 0;
+}
+$("#mclose").onclick = () => $("#modal").classList.remove("show");
+$("#modal").onclick = e => { if (e.target.id === "modal") $("#modal").classList.remove("show"); };
+document.addEventListener("keydown", e => { if (e.key === "Escape") $("#modal").classList.remove("show"); });
 
 $("#q").oninput = e => { filt.q = e.target.value; render(); };
 $("#f-level").onchange = e => { filt.level = e.target.value; render(); };
@@ -258,8 +343,8 @@ $("#random").onclick = () => { const u = DATA.scenarios.filter(s => !s.solved); 
   const s = u[Math.floor(Math.random() * u.length)]; open = s.id; filt = { status: "all", level: "", topic: "", q: "" }; $("#q").value = ""; $("#f-level").value = ""; $("#f-topic").value = "";
   render(); document.querySelector(`tr[data-id="${s.id}"]`).scrollIntoView({ behavior: "smooth", block: "center" }); };
 
-load();
-setInterval(() => { if (!$("#out") || $("#out").style.display !== "block") load(); }, 5000);
+load().then(() => { const m = location.hash.match(/^#lesson=([a-z0-9-]+)$/); if (m) lesson(m[1]); });
+setInterval(() => { if ((!$("#out") || $("#out").style.display !== "block") && !$("#modal").classList.contains("show")) load(); }, 5000);
 </script>
 </body>
 </html>

@@ -8,6 +8,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SAD = os.path.join(ROOT, "sad")
 STATE = os.path.join(ROOT, ".state")
 UI = os.path.join(ROOT, "ui", "index.html")
+LESSONS = os.path.join(ROOT, "lessons")
+CURRICULUM = os.path.join(ROOT, "curriculum.txt")
+LEVEL_RANK = {"easy": 1, "medium": 2, "hard": 3, "master": 4}
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
 _meta = {"t": 0, "data": []}
 
@@ -36,6 +39,30 @@ def read(name):
             return fh.read()
     except FileNotFoundError:
         return ""
+
+
+def curriculum():
+    stages = []
+    try:
+        with open(CURRICULUM) as fh:
+            for line in fh:
+                if not line.strip() or line.startswith("#"):
+                    continue
+                n, title, skill, topics, blurb = (line.rstrip("\n").split("|") + [""] * 5)[:5]
+                stages.append(dict(stage=int(n), title=title, skill=skill, topics=topics.split(), blurb=blurb))
+    except FileNotFoundError:
+        pass
+    return stages
+
+
+def lessons():
+    out = {}
+    if os.path.isdir(LESSONS):
+        for f in sorted(os.listdir(LESSONS)):
+            if f.endswith(".md"):
+                with open(os.path.join(LESSONS, f)) as fh:
+                    out[f[:-3]] = fh.readline().lstrip("# ").strip()
+    return out
 
 
 def state():
@@ -76,7 +103,9 @@ def state():
                 solved_ts = int(datetime.strptime(solved_at, "%Y-%m-%d %H:%M").timestamp())
             except ValueError:
                 pass
+        sc = read(f"score.{m['id']}").split()
         rows.append(dict(m, solved=bool(solved_at), solved_ts=solved_ts,
+                         score=[int(sc[0]), int(sc[1])] if len(sc) == 2 else None,
                          attempts=s.get("attempts", 0), hints_used=s.get("hints", 0),
                          solution_viewed=s.get("solution", False),
                          clean=bool(solved_at) and not s.get("help_before_solve", False),
@@ -88,7 +117,12 @@ def state():
         running = r.stdout.strip() == "true"
     except Exception:
         pass
-    return dict(scenarios=rows, current=cur if running else None, now=int(time.time()))
+    stages = curriculum()
+    order = {t: s["stage"] * 100 + i for s in stages for i, t in enumerate(s["topics"])}
+    rows.sort(key=lambda r: (order.get(r["topic"], 9999), LEVEL_RANK.get(r["level"], 9), r["id"]))
+    nxt = next((r["id"] for r in rows if not r["solved"]), None)
+    return dict(scenarios=rows, current=cur if running else None, now=int(time.time()),
+                stages=stages, lessons=lessons(), next=nxt)
 
 
 def open_terminal(cmd):
@@ -114,6 +148,13 @@ class H(BaseHTTPRequestHandler):
                 return self.send(200, fh.read(), "text/html; charset=utf-8")
         if self.path == "/api/state":
             return self.send(200, state())
+        if self.path.startswith("/api/lesson?topic="):
+            topic = self.path.split("=", 1)[1]
+            f = os.path.join(LESSONS, topic + ".md")
+            if not re.fullmatch(r"[a-z0-9-]+", topic) or not os.path.isfile(f):
+                return self.send(404, {"error": "no such lesson"})
+            with open(f) as fh:
+                return self.send(200, {"topic": topic, "markdown": fh.read()})
         self.send(404, {"error": "not found"})
 
     def do_POST(self):

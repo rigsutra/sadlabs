@@ -8,5 +8,7 @@ source /root/.sad/scenario.sh
 FAILED=0
 echo "Checking: $TITLE"
 check
+echo "$N_OK $((N_OK+N_BAD))" > /root/.sad/score
+[ "$N_BAD" -gt 0 ] && echo && echo "  Progress: $N_OK/$((N_OK+N_BAD)) checks passing"
 if [ "$FAILED" = 0 ]; then echo; echo "  ✅ SOLVED"; touch /root/.sad/solved; exit 0
 else echo; echo "  ❌ Not yet. Keep going (hint: run ./sad hint on the host)."; exit 1; fi

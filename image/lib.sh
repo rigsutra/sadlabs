@@ -2,8 +2,11 @@
 ANSWER=/home/admin/mysolution
 SAD=/root/.sad
 
-ok()   { echo "  [PASS] $*"; }
-bad()  { echo "  [FAIL] $*"; FAILED=1; }
+N_OK=0; N_BAD=0
+ok()   { echo "  [PASS] $*"; N_OK=$((N_OK+1)); }
+bad()  { echo "  [FAIL] $*"; FAILED=1; N_BAD=$((N_BAD+1)); }
+# Section header for multi-milestone projects (capstones).
+milestone() { echo; echo "  ── $* ──"; }
 need() { # need "description" command...
   local d=$1; shift
   if "$@" >/dev/null 2>&1; then ok "$d"; else bad "$d"; fi

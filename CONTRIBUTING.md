@@ -7,7 +7,7 @@ improvements are welcome too.
 
 1. Pick a topic folder in `scenarios/` (or propose a new one) and the next free ID, for example `nw06`.
 2. Create `scenarios/<NN-topic>/<id>-<short-slug>.sh`. Copy a similar scenario as a starting point.
-3. Fill in the variables: `ID TOPIC LEVEL (easy|medium|hard) TYPE (fix|do) TIME (minutes) TITLE DESC HINTS SOLUTION`.
+3. Fill in the variables: `ID TOPIC LEVEL (easy|medium|hard|master) TYPE (fix|do|project) TIME (minutes) TITLE DESC HINTS SOLUTION`.
 4. Write three functions. They run as root inside the container:
    - `setup()` breaks the server. For "do" tasks, store the answer with `expect "<answer>"`.
    - `check()` verifies the fix with `need "description" command...` and/or `check_answer`.
@@ -15,9 +15,16 @@ improvements are welcome too.
 5. Verify it: `./sad selftest <id>`. The check must fail after `setup` and pass after `solve`.
 6. Play it once yourself with `./sad start <id>` to make sure the task text is clear.
 7. Regenerate the catalogue: `./sad catalog`.
+8. New topic? Add it to a stage in `curriculum.txt` and write `lessons/<topic>.md`
+   (sections: Concepts, Command toolkit, Common failure patterns, Practice, Going further).
+   Lessons teach concepts; they must not reuse a scenario's exact names, paths or fix.
+
+Capstone projects (`LEVEL=master`, `TYPE=project`) group their checks with `milestone "1. Name"`, so
+learners see partial progress. Test real behaviour rather than config text where you can (cp03 uses a
+network namespace as an outside client, for example).
 
 Helpers from `image/lib.sh`: `need`, `ok`, `bad`, `expect`, `check_answer`, `mkdisk /mount sizeMB`
-(a real ext4 loop disk), and `wait_port <port>`.
+(a real ext4 loop disk), `wait_port <port>`, and `milestone` for projects.
 
 ## Guidelines
 

@@ -13,6 +13,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       nginx python3 python3-venv \
       git sqlite3 redis-server \
       e2fsprogs acl attr util-linux xz-utils zip unzip rsync openssl \
+      docker.io docker-compose busybox-static postgresql haproxy ansible-core \
+      prometheus prometheus-node-exporter prometheus-alertmanager dnsmasq-base fail2ban \
  && apt-get clean && rm -rf /var/lib/apt/lists/* \
  && sed -i 's/^# *en_US.UTF-8/en_US.UTF-8/' /etc/locale.gen && locale-gen
 
@@ -21,7 +23,8 @@ RUN systemctl mask systemd-udevd.service systemd-udevd-kernel.socket systemd-ude
       systemd-modules-load.service sys-kernel-debug.mount sys-kernel-tracing.mount \
       systemd-remount-fs.service getty.target console-getty.service \
  && systemctl set-default multi-user.target \
- && systemctl disable nginx redis-server ssh >/dev/null 2>&1 || true
+ && for u in nginx redis-server ssh docker docker.socket containerd postgresql haproxy prometheus \
+      prometheus-node-exporter prometheus-alertmanager fail2ban; do systemctl disable $u >/dev/null 2>&1; done; true
 
 # The learner account (like a cloud VM's default user)
 RUN useradd -m -s /bin/bash admin \

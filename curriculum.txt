@@ -3,6 +3,8 @@
 2|Linux Core|Linux Administrator|linux-bash processes storage users-permissions|Day-to-day administration: text processing, processes and signals, disks and filesystems, users and access.
 3|Services & Networking|Service Operator|systemd-cron networking web-servers databases|Running services: systemd and scheduling, network troubleshooting, nginx, Redis and SQL.
 4|Operations|Operations Engineer|scripting observability performance backup|Operating systems well: automation scripts, logs and health checks, resource limits, backup and restore.
-5|Security & Change|DevSecOps Practitioner|tls security git|Trust and change control: certificates and PKI, hardening and intrusion clean-up, safe Git workflows.
-6|Production|Incident Responder|incidents|Multi-fault outages under pressure: triage, root cause, fix.
-7|Mastery|DevOps Engineer|capstones|Projects that combine every topic: ship a service, build CI/CD, harden, run on-call, build monitoring.
+5|Platform Services|Platform Engineer|networking-advanced load-balancing postgresql monitoring|The building blocks of a platform: subnets, routing, NAT and DNS, HAProxy, PostgreSQL operations, Prometheus and Alertmanager.
+6|Containers & Automation|Automation Engineer|containers configuration-management|Ship and configure at scale: Docker images, networks, volumes and Compose; Ansible inventories, roles, templates and vault.
+7|Security & Change|DevSecOps Practitioner|tls security git|Trust and change control: certificates and PKI, hardening and intrusion clean-up, safe Git workflows.
+8|Production|Incident Responder|incidents|Multi-fault outages under pressure: triage, root cause, fix.
+9|Mastery|DevOps Engineer|capstones|Projects that combine every topic: ship a service, CI/CD, hardening, on-call, monitoring, containers, Ansible, SLO alerting.

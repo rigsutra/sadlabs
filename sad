@@ -270,7 +270,7 @@ cmd_path() {
       tot=$(echo "$ids" | grep -c .); done=0
       for i in $ids; do is_solved "$i" && done=$((done+1)); done
       sdone=$((sdone+done)); stot=$((stot+tot))
-      lines="$lines$(printf '    %-18s %s %2d/%-2d' "$t" "$(bar $done $tot 12)" $done $tot)"$'\n'
+      lines="$lines$(printf '    %-24s %s %2d/%-2d' "$t" "$(bar $done $tot 12)" $done $tot)"$'\n'
     done
     echo
     if [ "$stot" -gt 0 ] && [ "$sdone" = "$stot" ]; then badge="${c_g}🏅 $skill (earned)${c_0}"; else badge="${c_d}○ $skill${c_0}"; fi
@@ -296,7 +296,7 @@ cmd_learn() {
   local t=${1:-}
   if [ -z "$t" ]; then
     echo "${c_b}Lessons${c_0} (./sad learn <topic>):"
-    for f in "$ROOT"/lessons/*.md; do printf '  %-18s %s\n' "$(basename "$f" .md)" "$(head -1 "$f" | sed 's/^# //')"; done
+    for f in "$ROOT"/lessons/*.md; do printf '  %-24s %s\n' "$(basename "$f" .md)" "$(head -1 "$f" | sed 's/^# //')"; done
     return
   fi
   # accept a scenario id as well as a topic

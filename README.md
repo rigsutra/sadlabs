@@ -4,9 +4,11 @@
 production.** SadLabs boots a real (Docker-based) Debian server, breaks something
 on purpose, and gives you a shell, a task and an automatic checker.
 
-- **93 hands-on scenarios** across 17 topics, plus 5 multi-milestone **DevOps capstone projects**
-- A **learning path** in 7 stages, from beginner to master, with a **lesson for every topic** and a
+- **133 hands-on scenarios** across 23 topics, including 8 multi-milestone **DevOps capstone projects**
+- A **learning path** in 9 stages, from beginner to master, with a **lesson for every topic** and a
   **skill badge** for every completed stage
+- Real DevOps tooling inside the server, fully offline: **Docker and Compose, Ansible, PostgreSQL,
+  HAProxy, Prometheus and Alertmanager**, network namespaces
 - A local **progress dashboard** that shows your path, skills, streak and hints used
 
 Use it to prepare for **DevOps, SRE, Linux sysadmin and platform engineering
@@ -14,8 +16,8 @@ interviews**, or to build real troubleshooting muscle. It's free, works offline,
 needs no sign-up, and you can reset as many times as you like.
 
 [![CI](https://github.com/rigsutra/sadlabs/actions/workflows/ci.yml/badge.svg)](https://github.com/rigsutra/sadlabs/actions/workflows/ci.yml)
-![Scenarios](https://img.shields.io/badge/scenarios-93-blue)
-![Capstones](https://img.shields.io/badge/capstones-5-purple)
+![Scenarios](https://img.shields.io/badge/scenarios-133-blue)
+![Capstones](https://img.shields.io/badge/capstones-8-purple)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 ![Platform](https://img.shields.io/badge/runs%20on-Docker-2496ED)
 
@@ -88,15 +90,17 @@ Each stage earns a skill when you have solved every scenario in it.
 | 2. Linux Core | linux-bash, processes, storage, users-permissions | Linux Administrator |
 | 3. Services & Networking | systemd-cron, networking, web-servers, databases | Service Operator |
 | 4. Operations | scripting, observability, performance, backup | Operations Engineer |
-| 5. Security & Change | tls, security, git | DevSecOps Practitioner |
-| 6. Production | incidents | Incident Responder |
-| 7. Mastery | capstones | **DevOps Engineer** |
+| 5. Platform Services | networking-advanced, load-balancing, postgresql, monitoring | Platform Engineer |
+| 6. Containers & Automation | containers, configuration-management | Automation Engineer |
+| 7. Security & Change | tls, security, git | DevSecOps Practitioner |
+| 8. Production | incidents | Incident Responder |
+| 9. Mastery | capstones | **DevOps Engineer** |
 
 The path is defined in [`curriculum.txt`](curriculum.txt) and the lessons live in [`lessons/`](lessons).
 
 ## Scenarios
 
-93 scenarios: 36 easy, 46 medium, 6 hard, 5 master. The full list with every task is in
+133 scenarios: 43 easy, 74 medium, 8 hard, 8 master. The full list with every task is in
 **[SCENARIOS.md](SCENARIOS.md)**.
 
 | Topic | # | What you practise |
@@ -117,6 +121,12 @@ The path is defined in [`curriculum.txt`](curriculum.txt) and the lessons live i
 | TLS & certificates | 5 | expired certs, incomplete chains, key mismatch, expiry inventory, running your own CA |
 | Security | 3 | rogue SUID binaries, malware persistence, permission audit |
 | Git | 3 | reflog recovery, purge a leaked secret, merge conflicts |
+| Networking in depth | 6 | CIDR math, routing between subnets, NAT and port forwarding, internal DNS with dnsmasq, reading pcaps, rp_filter (multi-host labs built from network namespaces) |
+| Load balancing | 5 | HAProxy config errors, health checks, sticky sessions and weights, TLS termination + X-Forwarded-For, draining via the runtime API |
+| PostgreSQL | 6 | pg_hba.conf, "too many clients", slow queries and indexes, pg_dump/pg_restore, least-privilege roles, cluster won't start |
+| Monitoring | 6 | Prometheus targets, PromQL, alert rules, Alertmanager routing, textfile collector, TSDB retention |
+| Containers | 8 | containers that exit, port mapping, Dockerfile and .dockerignore, volume UIDs, container DNS, full Docker disk, healthchecks and restart policies, Compose |
+| Configuration management | 6 | Ansible inventory and ad-hoc commands, broken playbooks, idempotency, templates and handlers, roles, ansible-vault |
 | Incidents | 2 | multi-fault outages: 502 chain, 3 AM disk alert |
 
 ### DevOps capstones
@@ -130,12 +140,15 @@ Projects that combine every topic. `sadcheck` scores each milestone, and your be
 | cp03 | Harden a server before it goes on the internet | SSH, sudo, iptables (tested from a separate network namespace), account and file hygiene |
 | cp04 | The on-call shift from hell | crash loop, full disk, DNS, expired cert, DB lock, access request, postmortem |
 | cp05 | Build the monitoring that would have paged you | write a checker for services/disks/certs/HTTP, systemd timer, logrotate |
+| cp06 | Containerize the app and ship it with Compose | Dockerfile, non-root image, healthcheck, secrets kept out of images, named volumes, data migration, versioned release and rollback |
+| cp07 | Automate the fleet with Ansible | inventory, roles, templates built from inventory data, handlers, vault, idempotency, drift repair, scale-out |
+| cp08 | SLO alerting that pages the right people | Prometheus scraping, recording rules, alert rules, Alertmanager routing by severity, a live fire drill |
 
 ## How it works
 
 | Piece | Role |
 |---|---|
-| [`image/Dockerfile`](image/Dockerfile) | Debian 12 + systemd + ops tools. Learner user `admin` with sudo. |
+| [`image/Dockerfile`](image/Dockerfile) | Debian 12 + systemd + ops tools, Docker, Ansible, PostgreSQL, HAProxy, Prometheus. Everything is installed but disabled until a scenario needs it. Learner user `admin` with sudo. |
 | [`scenarios/<topic>/<id>-<slug>.sh`](scenarios) | One file per scenario: metadata, `setup()`, `check()`, `solve()` |
 | [`lessons/<topic>.md`](lessons) | One lesson per topic: concepts, command toolkit, failure patterns, method |
 | [`curriculum.txt`](curriculum.txt) | Stages, their topics and the skill each one earns |
@@ -175,7 +188,8 @@ scenarios are guided and list the commands that help.
 
 **What does "DevOps Engineer" mean here?**
 It's the skill you earn by finishing the capstones. Those projects make you combine
-Linux, systemd, nginx, TLS, git, scripting, security and incident response the way the job does.
+Linux, systemd, nginx, TLS, git, scripting, security, containers, Ansible, monitoring and
+incident response the way the job does.
 
 **Is this a free alternative to SadServers?**
 It's a free, offline, self-hosted lab in the same spirit: broken servers you fix
@@ -193,8 +207,12 @@ Only to build the image the first time. After that, everything runs offline.
 
 ## Roadmap
 
-PostgreSQL, HAProxy load balancing, Docker-in-Docker, Kubernetes (kind/k3s),
-Ansible, and Prometheus scenarios. Contributions welcome.
+- Kubernetes (k3s inside the practice server): pods that crash-loop, services and probes, config and secrets
+- Terraform against local providers, and CI pipelines with a local runner
+- MySQL replication, Redis persistence, log shipping
+
+Cloud-provider skills (AWS IAM, VPC, S3) can't be practised offline, so they are out of scope.
+Contributions welcome.
 
 ## License
 

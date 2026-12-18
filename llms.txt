@@ -1,14 +1,15 @@
 # SadLabs
 
-> SadLabs is a free, open-source, offline lab for practising Linux, DevOps and SRE troubleshooting. Each of its 93 scenarios boots a real Debian 12 server in Docker (systemd as PID 1), breaks something on purpose, and gives the learner a shell, a task and an automatic checker. It is inspired by SadServers but is independent and not affiliated with it.
+> SadLabs is a free, open-source, offline lab for practising Linux, DevOps and SRE troubleshooting. Each of its 133 scenarios boots a real Debian 12 server in Docker (systemd as PID 1), breaks something on purpose, and gives the learner a shell, a task and an automatic checker. It is inspired by SadServers but is independent and not affiliated with it.
 
 Key facts:
 - Run: `git clone https://github.com/rigsutra/sadlabs && cd sadlabs && ./sad start lb01`
 - Requires Docker and Bash. Works on macOS, Linux, and Windows (WSL2).
-- Learning path in 7 stages (beginner to master), one lesson per topic, and a skill badge per stage. Commands: `./sad path`, `./sad next`, `./sad learn <topic>`.
-- Topics: foundations (guided beginner), Linux & Bash, processes, storage, users & permissions, systemd & cron, networking, web servers (nginx), databases (Redis, SQLite), shell scripting, observability & logs, performance, backup & recovery, TLS & certificates, security, Git, multi-fault incidents.
-- 5 DevOps capstone projects with milestone scoring: ship a service, push-to-deploy CI/CD with rollback, server hardening, on-call shift, build monitoring.
-- Levels: 36 easy, 46 medium, 6 hard, 5 master. Every scenario has hints, a solution explanation, and an automated check.
+- Learning path in 9 stages (beginner to master), one lesson per topic, and a skill badge per stage. Commands: `./sad path`, `./sad next`, `./sad learn <topic>`.
+- Topics: foundations (guided beginner), Linux & Bash, processes, storage, users & permissions, systemd & cron, networking, web servers (nginx), databases (Redis, SQLite), shell scripting, observability & logs, performance, backup & recovery, TLS & certificates, security, Git, advanced networking (CIDR, routing, NAT, DNS, packet capture), load balancing (HAProxy), PostgreSQL, monitoring (Prometheus, Alertmanager), containers (Docker, Compose), configuration management (Ansible), multi-fault incidents.
+- Docker, Ansible, PostgreSQL, HAProxy and Prometheus run inside the practice server, fully offline.
+- 8 DevOps capstone projects with milestone scoring: ship a service, push-to-deploy CI/CD with rollback, server hardening, on-call shift, build monitoring, containerize and ship with Compose, automate a fleet with Ansible, SLO alerting with Prometheus and Alertmanager.
+- Levels: 43 easy, 74 medium, 8 hard, 8 master. Every scenario has hints, a solution explanation, and an automated check.
 - Includes a local progress dashboard (`./sad ui`).
 - License: MIT.
 

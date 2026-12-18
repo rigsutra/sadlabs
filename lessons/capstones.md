@@ -19,6 +19,9 @@
 | `cp03` Harden a server | users, SSH, sudo, iptables, file permissions, services |
 | `cp04` On-call shift | incidents, systemd, storage, networking, TLS, databases, sudo, postmortems |
 | `cp05` Build monitoring | scripting, systemd timers, TLS, storage, HTTP, logrotate |
+| `cp06` Containerize and ship | containers, Compose, volumes and UIDs, secrets, releases and rollback |
+| `cp07` Automate the fleet | configuration management, systemd, nginx load balancing, vault, idempotency |
+| `cp08` SLO alerting | monitoring, PromQL, recording and alert rules, Alertmanager routing, incident drills |
 
 ## A method that works for projects
 
@@ -39,6 +42,10 @@
 - The first matching value wins in `sshd_config.d/*.conf`. Check the effective config with `sshd -T`.
 - Setting a DROP policy before adding ACCEPT rules locks you out.
 - Debug logging and missing log rotation are the classic way to fill a disk.
+- A named volume takes the ownership of the image's directory the first time it is used. A non-root container can't write to a root-owned one.
+- Anything `COPY`'d into an image stays in its layers, even if a later step deletes it. Keep secrets out with `.dockerignore` and pass them at runtime.
+- `shell`/`command` tasks report `changed` on every run. Prefer modules, or set `creates`/`changed_when`.
+- An alert without a route is silent. Test the whole chain: rule, Alertmanager, receiver.
 
 ## Practice
 
@@ -47,6 +54,9 @@
 - `cp03` Harden a server before it goes on the internet
 - `cp04` The on-call shift from hell
 - `cp05` Build the monitoring that would have paged you
+- `cp06` Containerize the app and ship it with Compose
+- `cp07` Automate the fleet with Ansible
+- `cp08` SLO alerting that pages the right people
 
 ## Going further
 
